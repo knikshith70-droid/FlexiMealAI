@@ -4,7 +4,7 @@ import { fetchPantry, fetchRecentHistory, fetchLatestSession } from "../lib/api"
 import type { NutritionHistoryEntry, PantryItem } from "../lib/supabase";
 import { type Page } from "../lib/nav";
 import {
-  Flame, Sparkles, Clock, Utensils, History, ChevronRight, Refrigerator,
+  Flame, Sparkles, Clock, Utensils, History, ChevronRight,
   Loader2, AlertCircle, Bookmark, BarChart2,
 } from "lucide-react";
 
@@ -83,14 +83,7 @@ export function DashboardPage({ onNavigate }: Props) {
       )}
 
       {/* Quick actions grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
-        <QuickCard
-          icon={<Refrigerator className="h-8 w-8 text-sage-600" />}
-          label="My Pantry"
-          sub={`${pantry.length} item${pantry.length !== 1 ? "s" : ""}`}
-          color="bg-sage-50 border-sage-200"
-          onClick={() => onNavigate("generate")}
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
         <QuickCard
           icon={<Sparkles className="h-8 w-8 text-clay-500" />}
           label="Generate Recipe"
