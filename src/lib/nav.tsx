@@ -5,6 +5,7 @@ export type Page =
   | "generate"
   | "saved"
   | "recent"
+  | "meal-plan"
   | "language"
   | "account";
 

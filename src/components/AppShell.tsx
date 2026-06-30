@@ -8,6 +8,7 @@ import { DashboardPage } from "../pages/DashboardPage";
 import { GeneratePage } from "../pages/GeneratePage";
 import { SavedRecipesPage } from "../pages/SavedRecipesPage";
 import { RecentRecipesPage } from "../pages/RecentRecipesPage";
+import { MealPlanPage } from "../pages/MealPlanPage";
 import { LanguageSettingsPage } from "../pages/LanguageSettingsPage";
 import { AccountSettingsPage } from "../pages/AccountSettingsPage";
 import type { Profile } from "../lib/supabase";
@@ -33,6 +34,7 @@ export function AppShell({ profile }: Props) {
       case "generate": return <GeneratePage profile={profile} />;
       case "saved": return <SavedRecipesPage />;
       case "recent": return <RecentRecipesPage />;
+      case "meal-plan": return <MealPlanPage profile={profile} />;
       case "language": return <LanguageSettingsPage />;
       case "account": return <AccountSettingsPage profile={profile} />;
       default: return <DashboardPage onNavigate={navigate} />;

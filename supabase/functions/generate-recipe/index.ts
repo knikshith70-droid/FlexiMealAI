@@ -27,19 +27,15 @@ const TIER_COUNTS: Record<string, number> = { standard: 2, plus: 3, pro: 5 };
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
-  es: "Spanish",
-  fr: "French",
-  de: "German",
-  it: "Italian",
-  pt: "Portuguese",
+  te: "Telugu",
   hi: "Hindi",
-  zh: "Chinese",
 };
 
 interface PantryItem { name: string; logged_at: string; }
 interface Profile {
   allergies: string[]; lifestyle: string[]; cuisines: string[];
   adults: number; children: number; goals: string[];
+  cuisine_theme: string[]; comfort_style: string[]; adventure_level: string[];
 }
 interface FlexContext {
   stock_level: string; cook_capacity: string; meal_type: string; comfort_score: number;
@@ -140,6 +136,9 @@ function buildPrompt(body: RequestBody, flaggedPantry: ReturnType<typeof flagUse
   const lifestyleLine = profile.lifestyle.length ? profile.lifestyle.join(", ") : "none specified";
   const cuisinesLine = profile.cuisines.length ? profile.cuisines.join(", ") : "no preference";
   const goalsLine = profile.goals.length ? profile.goals.join(", ") : "none specified";
+  const themeLine = profile.cuisine_theme?.length ? profile.cuisine_theme.join(", ") : "no preference";
+  const comfortStyleLine = profile.comfort_style?.length ? profile.comfort_style.join(", ") : "no preference";
+  const adventureLine = profile.adventure_level?.length ? profile.adventure_level.join(", ") : "no preference";
 
   // Build a learning signal from the user's recent recipe history.
   // Weight more recent recipes higher (exponential decay), then surface the
@@ -173,7 +172,7 @@ function buildPrompt(body: RequestBody, flaggedPantry: ReturnType<typeof flagUse
     tier === "plus" ? "This is the Plus tier — provide a good variety across the recipes with thoughtful personalization." :
     "This is the Standard tier — provide solid, reliable recipes.";
 
-  let system = `You are FlexiMeal AI, a practical meal-planning sous-chef. You design recipes that use what the user actually has in their pantry. You ALWAYS respond with strict JSON and nothing else.
+  let system = `You are ComfyMeal AI, a practical meal-planning sous-chef. You design recipes that use what the user actually has in their pantry. You ALWAYS respond with strict JSON and nothing else.
 
 CORE RULES (never violate):
 - Each recipe MUST be built PRIMARILY from the user's logged pantry items. The ingredient list should be dominated by pantry items.
@@ -191,6 +190,9 @@ USER PROFILE:
 - Allergies / exclusions (HARD CONSTRAINT — never include): ${allergiesLine}
 - Dietary lifestyle (HARD CONSTRAINT — never violate): ${lifestyleLine}
 - Preferred cuisines (lean toward when possible): ${cuisinesLine}
+- Cuisine theme preference: ${themeLine}
+- Comfort style preference: ${comfortStyleLine}
+- Adventure level: ${adventureLine}
 - Household: ${profile.adults} adults, ${profile.children} children
 - Servings to target: ${servings}
 - Goals that matter to them: ${goalsLine}

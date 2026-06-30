@@ -34,6 +34,9 @@ export interface Profile {
   adults: number;
   children: number;
   goals: string[];
+  cuisine_theme: string[];
+  comfort_style: string[];
+  adventure_level: string[];
   onboarded: boolean;
   created_at?: string;
   updated_at?: string;
@@ -102,4 +105,27 @@ export interface PantryFlag {
   use_soon: boolean;
   days_left: number | null;
   shelf_life_days: number | null;
+}
+
+export interface MealPlanDay {
+  date: string;
+  breakfast: Recipe;
+  lunch: Recipe;
+  dinner: Recipe;
+  snacks: Recipe;
+}
+
+export interface MealPlan {
+  id: string;
+  user_id: string;
+  duration: string;
+  settings: MealPlanSettings;
+  plan_data: MealPlanDay[];
+  created_at: string;
+}
+
+export interface MealPlanSettings {
+  budget: string;
+  cook_time: string;
+  dietary: string[];
 }

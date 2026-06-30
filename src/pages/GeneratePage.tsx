@@ -194,8 +194,8 @@ export function GeneratePage({ profile }: Props) {
   return (
     <div className="px-5 sm:px-8 py-6 max-w-5xl mx-auto">
       <div className="mb-6">
-        <h1 className="font-serif text-3xl sm:text-4xl text-charcoal-900">{t("appTitle")}</h1>
-        <p className="muted mt-2 text-balance">{t("appSubtitle")}</p>
+        <h1 className="font-serif text-3xl sm:text-4xl text-charcoal-900">{t("flexEngineTitle")}</h1>
+        <p className="muted mt-2 text-balance">{t("flexEngineSub")}</p>
       </div>
 
       {lastSession && (

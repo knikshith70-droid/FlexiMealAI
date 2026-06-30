@@ -10,7 +10,7 @@ export function LanguageSettingsPage() {
         <Globe className="h-6 w-6 text-sage-700" />
         <h1 className="font-serif text-3xl text-charcoal-900">{t("language")}</h1>
       </div>
-      <p className="muted mb-8">Choose your language. The UI and AI-generated recipe text will both use it.</p>
+      <p className="muted mb-8">{t("languagePageSub")}</p>
 
       <div className="grid sm:grid-cols-2 gap-3">
         {LANGUAGES.map((l) => {
@@ -37,12 +37,12 @@ export function LanguageSettingsPage() {
       </div>
 
       <div className="mt-8 card p-4 sm:p-5 bg-sage-50 border-sage-200">
-        <div className="font-medium text-sage-800 mb-1">How language affects the app</div>
+        <div className="font-medium text-sage-800 mb-1">{t("languageHowTitle")}</div>
         <ul className="text-sm text-sage-800/80 space-y-1.5 mt-2">
-          <li className="flex items-start gap-2"><Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" /> All UI labels and buttons switch instantly</li>
-          <li className="flex items-start gap-2"><Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" /> New recipes are generated in the selected language</li>
-          <li className="flex items-start gap-2"><Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" /> Previously generated recipes keep their original language</li>
-          <li className="flex items-start gap-2"><Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" /> Your preference is saved across sessions</li>
+          <li className="flex items-start gap-2"><Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" /> {t("langUiSwitch")}</li>
+          <li className="flex items-start gap-2"><Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" /> {t("langAiRecipes")}</li>
+          <li className="flex items-start gap-2"><Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" /> {t("langKeepOld")}</li>
+          <li className="flex items-start gap-2"><Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" /> {t("langPersist")}</li>
         </ul>
       </div>
     </div>

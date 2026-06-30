@@ -5,7 +5,7 @@ import { useI18n } from "../lib/i18n";
 import { RecipeImage } from "./RecipeImage";
 import { NutritionChart } from "./NutritionChart";
 import {
-  Bookmark, Check, Clock, Flame, Leaf, Loader2, Microwave,
+  Bookmark, Check, Clock, Flame, Leaf, Loader2, Microwave, Pencil,
   Soup, Utensils, Wind, AlertCircle,
 } from "lucide-react";
 
@@ -24,6 +24,8 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customText, setCustomText] = useState("");
 
   const handleSave = async () => {
     setSaving(true);
@@ -169,7 +171,46 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
                 {a.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setCustomOpen((o) => !o)}
+              disabled={adjusting !== null}
+              className={`chip ${customOpen ? "chip-on" : "chip-off"}`}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              {t("addYourOwn")}
+            </button>
           </div>
+          {customOpen && (
+            <div className="mt-3 flex gap-2 animate-fade-in">
+              <input
+                value={customText}
+                onChange={(e) => setCustomText(e.target.value)}
+                placeholder={t("addYourOwnPlaceholder")}
+                className="input"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && customText.trim() && !adjusting) {
+                    onAdjust(t("addYourOwn"), customText.trim());
+                    setCustomText("");
+                    setCustomOpen(false);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                disabled={!customText.trim() || adjusting !== null}
+                onClick={() => {
+                  onAdjust(t("addYourOwn"), customText.trim());
+                  setCustomText("");
+                  setCustomOpen(false);
+                }}
+                className="btn-primary shrink-0"
+              >
+                {adjusting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                {t("apply")}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

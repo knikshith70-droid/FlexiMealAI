@@ -1,16 +1,18 @@
 import { useEffect } from "react";
 import { useAuth } from "../lib/auth";
+import { useI18n } from "../lib/i18n";
 import { useNav, type Page } from "../lib/nav";
 import {
-  LayoutDashboard, Bookmark, History, Globe, Settings, LogOut, X,
+  LayoutDashboard, Bookmark, History, CalendarRange, Globe, Settings, LogOut, X,
 } from "lucide-react";
 
-const NAV_ITEMS: { page: Page; label: string; icon: React.ReactNode }[] = [
-  { page: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
-  { page: "saved", label: "Saved Recipes", icon: <Bookmark className="h-5 w-5" /> },
-  { page: "recent", label: "Recent Recipes", icon: <History className="h-5 w-5" /> },
-  { page: "language", label: "Language Settings", icon: <Globe className="h-5 w-5" /> },
-  { page: "account", label: "Account Settings", icon: <Settings className="h-5 w-5" /> },
+const NAV_ITEMS: { page: Page; labelKey: string; icon: React.ReactNode }[] = [
+  { page: "dashboard", labelKey: "dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
+  { page: "saved", labelKey: "savedRecipes", icon: <Bookmark className="h-5 w-5" /> },
+  { page: "recent", labelKey: "recentRecipes", icon: <History className="h-5 w-5" /> },
+  { page: "meal-plan", labelKey: "mealPlan", icon: <CalendarRange className="h-5 w-5" /> },
+  { page: "language", labelKey: "languageSettings", icon: <Globe className="h-5 w-5" /> },
+  { page: "account", labelKey: "accountSettings", icon: <Settings className="h-5 w-5" /> },
 ];
 
 interface Props {
@@ -20,9 +22,9 @@ interface Props {
 
 export function Sidebar({ open, onClose }: Props) {
   const { user, signOut } = useAuth();
+  const { t } = useI18n();
   const { page, navigate } = useNav();
 
-  // Close on Escape
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -30,7 +32,6 @@ export function Sidebar({ open, onClose }: Props) {
     return () => document.removeEventListener("keydown", handler);
   }, [open, onClose]);
 
-  // Lock body scroll when open on mobile
   useEffect(() => {
     if (open) document.body.style.overflow = "hidden";
     else document.body.style.overflow = "";
@@ -52,20 +53,16 @@ export function Sidebar({ open, onClose }: Props) {
 
   return (
     <>
-      {/* Backdrop */}
       <div
         onClick={onClose}
         className={`fixed inset-0 z-30 bg-charcoal-900/30 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
       />
-
-      {/* Drawer panel — slides in from the right */}
       <aside
         className={`fixed top-0 right-0 z-40 h-screen w-[300px] sm:w-[320px] bg-cream-50 border-l border-cream-200 shadow-2xl flex flex-col transition-transform duration-300 ease-out ${open ? "translate-x-0" : "translate-x-full"}`}
         aria-modal="true"
         role="dialog"
         aria-label="Navigation"
       >
-        {/* Header */}
         <div className="flex items-start justify-between p-5 pb-4 border-b border-cream-200">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-full bg-sage-600 flex items-center justify-center text-cream-50 font-semibold text-base shrink-0">
@@ -86,7 +83,6 @@ export function Sidebar({ open, onClose }: Props) {
           </button>
         </div>
 
-        {/* Nav items */}
         <nav className="flex-1 overflow-y-auto no-scrollbar py-3 px-2">
           {NAV_ITEMS.map((item) => {
             const active = page === item.page;
@@ -104,13 +100,12 @@ export function Sidebar({ open, onClose }: Props) {
                 <span className={active ? "text-sage-700" : "text-charcoal-700/60"}>
                   {item.icon}
                 </span>
-                {item.label}
+                {t(item.labelKey)}
               </button>
             );
           })}
         </nav>
 
-        {/* Footer — Logout */}
         <div className="p-3 border-t border-cream-200">
           <button
             type="button"
@@ -118,7 +113,7 @@ export function Sidebar({ open, onClose }: Props) {
             className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-charcoal-700 hover:bg-clay-50 hover:text-clay-700 transition-all duration-150"
           >
             <LogOut className="h-5 w-5 text-charcoal-700/60" />
-            Logout
+            {t("logout")}
           </button>
         </div>
       </aside>

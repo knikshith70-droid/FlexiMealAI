@@ -17,7 +17,7 @@ export function Logo({ className = "h-9 w-9" }: { className?: string }) {
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`font-serif text-xl tracking-tight text-charcoal-900 ${className}`}>
-      FlexiMeal <span className="text-sage-600">AI</span>
+      ComfyMeal <span className="text-sage-600">AI</span>
     </span>
   );
 }

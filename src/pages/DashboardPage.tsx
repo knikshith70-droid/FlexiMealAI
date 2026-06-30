@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../lib/auth";
+import { useI18n } from "../lib/i18n";
 import { fetchPantry, fetchRecentHistory, fetchLatestSession } from "../lib/api";
 import type { NutritionHistoryEntry, PantryItem } from "../lib/supabase";
 import { type Page } from "../lib/nav";
 import {
-  Flame, Sparkles, Clock, Utensils, History, ChevronRight,
+  Flame, Sparkles, Clock, Utensils, History, ChevronRight, CalendarRange,
   Loader2, AlertCircle, Bookmark,
 } from "lucide-react";
 
@@ -12,15 +13,16 @@ interface Props {
   onNavigate: (page: Page) => void;
 }
 
-function getGreeting() {
+function getGreeting(t: (k: string) => string) {
   const h = new Date().getHours();
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  return "Good evening";
+  if (h < 12) return t("greetingMorning");
+  if (h < 17) return t("greetingAfternoon");
+  return t("greetingEvening");
 }
 
 export function DashboardPage({ onNavigate }: Props) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [pantry, setPantry] = useState<PantryItem[]>([]);
   const [recent, setRecent] = useState<NutritionHistoryEntry[]>([]);
   const [hasYesterday, setHasYesterday] = useState(false);
@@ -51,11 +53,10 @@ export function DashboardPage({ onNavigate }: Props) {
 
   const useSoon = pantry.filter((item) => {
     const ageDays = (Date.now() - new Date(item.logged_at).getTime()) / 86400000;
-    // simplified use-soon check (matches edge function logic)
     return ageDays > 3;
   });
 
-  const displayName = user?.email?.split("@")[0] ?? "chef";
+  const displayName = user?.email?.split("@")[0] ?? t("chef");
 
   if (loading) {
     return (
@@ -67,12 +68,11 @@ export function DashboardPage({ onNavigate }: Props) {
 
   return (
     <div className="px-5 sm:px-8 py-6 max-w-5xl mx-auto">
-      {/* Greeting */}
       <div className="mb-7">
         <h1 className="font-serif text-3xl sm:text-4xl text-charcoal-900 text-balance">
-          {getGreeting()}, {displayName}! 👋
+          {getGreeting(t)}, {displayName}! 👋
         </h1>
-        <p className="muted mt-2">What would you like to cook today?</p>
+        <p className="muted mt-2">{t("whatCook")}</p>
       </div>
 
       {error && (
@@ -82,47 +82,52 @@ export function DashboardPage({ onNavigate }: Props) {
         </div>
       )}
 
-      {/* Quick actions grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
         <QuickCard
           icon={<Sparkles className="h-8 w-8 text-clay-500" />}
-          label="Generate Recipe"
-          sub="Get AI suggestions"
+          label={t("generateRecipe")}
+          sub={t("generateRecipeSub")}
           color="bg-clay-50 border-clay-200"
           onClick={() => onNavigate("generate")}
           highlight
         />
         <QuickCard
+          icon={<CalendarRange className="h-8 w-8 text-sage-600" />}
+          label={t("mealPlan")}
+          sub={t("mealPlanSub")}
+          color="bg-sage-50 border-sage-200"
+          onClick={() => onNavigate("meal-plan")}
+        />
+        <QuickCard
           icon={<Bookmark className="h-8 w-8 text-charcoal-700" />}
-          label="Saved Recipes"
-          sub="Your bookmarks"
+          label={t("savedRecipes")}
+          sub={t("savedRecipesCardSub")}
           color="bg-cream-100 border-cream-300"
           onClick={() => onNavigate("saved")}
         />
         <QuickCard
           icon={<History className="h-8 w-8 text-emerald-600" />}
-          label="Recent Recipes"
-          sub="Your full history"
+          label={t("recentRecipes")}
+          sub={t("recentRecipesSub")}
           color="bg-emerald-50 border-emerald-200"
           onClick={() => onNavigate("recent")}
         />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-5">
-        {/* Use-soon items */}
         {useSoon.length > 0 && (
           <section className="card p-5 sm:p-6">
             <div className="flex items-center gap-2 mb-1">
               <Flame className="h-5 w-5 text-clay-500" />
-              <h2 className="font-serif text-xl">Use these soon</h2>
+              <h2 className="font-serif text-xl">{t("useTheseSoon")}</h2>
             </div>
-            <p className="muted text-sm mb-4">These pantry items have been sitting a while.</p>
+            <p className="muted text-sm mb-4">{t("useTheseSoonDesc")}</p>
             <ul className="space-y-2">
               {useSoon.slice(0, 5).map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 rounded-xl bg-clay-50/60 border border-clay-100 px-3.5 py-2.5">
                   <div>
                     <div className="font-medium text-charcoal-900 capitalize">{item.name}</div>
-                    <div className="text-xs text-clay-600">Added {timeAgo(item.logged_at)}</div>
+                    <div className="text-xs text-clay-600">{t("added")} {timeAgo(item.logged_at)}</div>
                   </div>
                   <Flame className="h-4 w-4 text-clay-500 shrink-0" />
                 </li>
@@ -133,37 +138,35 @@ export function DashboardPage({ onNavigate }: Props) {
               onClick={() => onNavigate("generate")}
               className="mt-4 btn-clay w-full"
             >
-              <Sparkles className="h-4 w-4" /> Generate recipe using these
+              <Sparkles className="h-4 w-4" /> {t("generateUsingThese")}
             </button>
           </section>
         )}
 
-        {/* Same as yesterday */}
         {hasYesterday && (
           <section className="card p-5 sm:p-6 flex flex-col gap-3">
             <div className="flex items-center gap-2 mb-1">
               <History className="h-5 w-5 text-sage-700" />
-              <h2 className="font-serif text-xl">Quick start</h2>
+              <h2 className="font-serif text-xl">{t("quickStart")}</h2>
             </div>
-            <p className="muted text-sm">Jump back in with the same settings as your last session.</p>
+            <p className="muted text-sm">{t("quickStartDesc")}</p>
             <button
               type="button"
               onClick={() => onNavigate("generate")}
               className="btn-secondary w-full mt-auto"
             >
-              <History className="h-4 w-4" /> Same as yesterday?
+              <History className="h-4 w-4" /> {t("sameAsYesterday")}
             </button>
           </section>
         )}
       </div>
 
-      {/* Recent recipes */}
       {recent.length > 0 && (
         <section className="mt-8">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-serif text-xl">Recent recipes</h2>
+            <h2 className="font-serif text-xl">{t("recentRecipesTitle")}</h2>
             <button type="button" onClick={() => onNavigate("recent")} className="btn-ghost text-sm px-3 py-1.5">
-              See all <ChevronRight className="h-3.5 w-3.5" />
+              {t("seeAll")} <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -188,14 +191,13 @@ export function DashboardPage({ onNavigate }: Props) {
         </section>
       )}
 
-      {/* Empty state — no recipes yet */}
       {recent.length === 0 && !loading && (
         <div className="mt-10 text-center py-14 rounded-2xl border border-dashed border-cream-300">
           <Sparkles className="h-10 w-10 text-sage-400 mx-auto mb-3" />
-          <h3 className="font-serif text-xl mb-1">No recipes yet</h3>
-          <p className="muted text-sm mb-5">Generate your first recipe to get started.</p>
+          <h3 className="font-serif text-xl mb-1">{t("noRecipesYet")}</h3>
+          <p className="muted text-sm mb-5">{t("noRecipesYetDesc")}</p>
           <button type="button" onClick={() => onNavigate("generate")} className="btn-primary">
-            <Sparkles className="h-4 w-4" /> Generate my first recipe
+            <Sparkles className="h-4 w-4" /> {t("generateFirst")}
           </button>
         </div>
       )}

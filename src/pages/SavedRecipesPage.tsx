@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { fetchSavedRecipes, deleteSavedRecipe } from "../lib/api";
+import { useI18n } from "../lib/i18n";
 import type { SavedRecipe } from "../lib/supabase";
 import { Bookmark, Clock, Utensils, Trash2, Loader2, AlertCircle, ChevronDown, ChevronUp, Leaf } from "lucide-react";
 
 export function SavedRecipesPage() {
+  const { t } = useI18n();
   const [recipes, setRecipes] = useState<SavedRecipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +42,9 @@ export function SavedRecipesPage() {
     <div className="px-5 sm:px-8 py-6 max-w-3xl mx-auto">
       <div className="flex items-center gap-2.5 mb-6">
         <Bookmark className="h-6 w-6 text-sage-700" />
-        <h1 className="font-serif text-3xl text-charcoal-900">Saved Recipes</h1>
+        <h1 className="font-serif text-3xl text-charcoal-900">{t("savedRecipesTitle")}</h1>
       </div>
-      <p className="muted mb-7">Recipes you've bookmarked for later.</p>
+      <p className="muted mb-7">{t("savedRecipesSub")}</p>
 
       {error && (
         <div className="mb-5 flex items-start gap-2 text-sm text-clay-700 bg-clay-50 border border-clay-200 rounded-xl px-3.5 py-3">
@@ -53,7 +55,7 @@ export function SavedRecipesPage() {
       {recipes.length === 0 && !loading && (
         <div className="text-center py-16 rounded-2xl border border-dashed border-cream-300">
           <Bookmark className="h-10 w-10 text-charcoal-700/20 mx-auto mb-3" />
-          <p className="muted">No saved recipes yet. Bookmark recipes from the Generate page.</p>
+          <p className="muted">{t("noSavedRecipesDesc")}</p>
         </div>
       )}
 
@@ -70,7 +72,7 @@ export function SavedRecipesPage() {
                   <div className="font-medium text-charcoal-900 truncate">{recipe.title}</div>
                   <div className="flex items-center gap-3 text-xs muted mt-1">
                     <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{recipe.time_minutes}m</span>
-                    <span className="inline-flex items-center gap-1"><Utensils className="h-3 w-3" />Serves {recipe.servings}</span>
+                    <span className="inline-flex items-center gap-1"><Utensils className="h-3 w-3" />{t("serves")} {recipe.servings}</span>
                     {recipe.nutrition?.calories != null && <span>{recipe.nutrition.calories} kcal/srv</span>}
                   </div>
                 </div>
@@ -80,7 +82,7 @@ export function SavedRecipesPage() {
                     onClick={(e) => { e.stopPropagation(); handleDelete(recipe.id); }}
                     disabled={deleting === recipe.id}
                     className="h-8 w-8 inline-flex items-center justify-center rounded-full text-charcoal-700/40 hover:text-clay-700 hover:bg-clay-50 transition"
-                    aria-label="Remove"
+                    aria-label={t("remove")}
                   >
                     {deleting === recipe.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                   </button>
@@ -100,7 +102,7 @@ export function SavedRecipesPage() {
                   )}
                   <div className="grid sm:grid-cols-2 gap-5">
                     <div>
-                      <h3 className="font-serif text-base mb-2">Ingredients</h3>
+                      <h3 className="font-serif text-base mb-2">{t("ingredients")}</h3>
                       <ul className="space-y-1.5">
                         {recipe.ingredients.map((ing, i) => (
                           <li key={i} className="flex items-start gap-2 text-sm text-charcoal-700">
@@ -111,7 +113,7 @@ export function SavedRecipesPage() {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="font-serif text-base mb-2">Steps</h3>
+                      <h3 className="font-serif text-base mb-2">{t("steps")}</h3>
                       <ol className="space-y-2">
                         {recipe.steps.map((step, i) => (
                           <li key={i} className="flex gap-2.5 text-sm text-charcoal-700">
@@ -124,15 +126,15 @@ export function SavedRecipesPage() {
                   </div>
                   {recipe.nutrition && (
                     <div className="mt-4 flex flex-wrap gap-3 rounded-xl bg-cream-100 px-4 py-3">
-                      <NutrientPill label="Calories" value={`${recipe.nutrition.calories} kcal`} />
-                      <NutrientPill label="Protein" value={`${recipe.nutrition.protein_g}g`} />
-                      <NutrientPill label="Carbs" value={`${recipe.nutrition.carbs_g}g`} />
-                      <NutrientPill label="Fat" value={`${recipe.nutrition.fat_g}g`} />
-                      <NutrientPill label="Fiber" value={`${recipe.nutrition.fiber_g}g`} />
+                      <NutrientPill label={t("calories")} value={`${recipe.nutrition.calories} kcal`} />
+                      <NutrientPill label={t("protein")} value={`${recipe.nutrition.protein_g}g`} />
+                      <NutrientPill label={t("carbs")} value={`${recipe.nutrition.carbs_g}g`} />
+                      <NutrientPill label={t("fat")} value={`${recipe.nutrition.fat_g}g`} />
+                      <NutrientPill label={t("fiber")} value={`${recipe.nutrition.fiber_g}g`} />
                     </div>
                   )}
                   <div className="mt-3 text-xs muted flex items-center gap-1">
-                    <Leaf className="h-3 w-3" /> Saved {new Date(recipe.created_at).toLocaleDateString()}
+                    <Leaf className="h-3 w-3" /> {t("saved")} {new Date(recipe.created_at).toLocaleDateString()}
                   </div>
                 </div>
               )}

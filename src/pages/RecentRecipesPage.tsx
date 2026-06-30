@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { fetchNutritionHistory } from "../lib/api";
+import { useI18n } from "../lib/i18n";
 import type { NutritionHistoryEntry } from "../lib/supabase";
 import {
   History, Clock, Utensils, Loader2, AlertCircle, ChevronDown, ChevronUp, Flame,
 } from "lucide-react";
 
 export function RecentRecipesPage() {
+  const { t } = useI18n();
   const [entries, setEntries] = useState<NutritionHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -28,9 +30,9 @@ export function RecentRecipesPage() {
     <div className="px-5 sm:px-8 py-6 max-w-3xl mx-auto">
       <div className="flex items-center gap-2.5 mb-2">
         <History className="h-6 w-6 text-sage-700" />
-        <h1 className="font-serif text-3xl text-charcoal-900">Recent Recipes</h1>
+        <h1 className="font-serif text-3xl text-charcoal-900">{t("recentRecipesPageTitle")}</h1>
       </div>
-      <p className="muted mb-7">Every recipe you've generated, in chronological order. Bookmark the ones you love in Saved Recipes.</p>
+      <p className="muted mb-7">{t("recentRecipesPageSub")}</p>
 
       {error && (
         <div className="mb-5 flex items-start gap-2 text-sm text-clay-700 bg-clay-50 border border-clay-200 rounded-xl px-3.5 py-3">
@@ -41,7 +43,7 @@ export function RecentRecipesPage() {
       {entries.length === 0 && !loading && (
         <div className="text-center py-16 rounded-2xl border border-dashed border-cream-300">
           <History className="h-10 w-10 text-charcoal-700/20 mx-auto mb-3" />
-          <p className="muted">No recipes yet. Generate your first recipe to start your history.</p>
+          <p className="muted">{t("noRecipesYetDesc")}</p>
         </div>
       )}
 
@@ -60,7 +62,7 @@ export function RecentRecipesPage() {
                   <div className="flex items-center gap-3 text-xs muted mt-1">
                     <span className="capitalize">{entry.meal_type}</span>
                     <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{recipe?.time_minutes ?? "—"}m</span>
-                    <span className="inline-flex items-center gap-1"><Utensils className="h-3 w-3" />Serves {recipe?.servings ?? "—"}</span>
+                    <span className="inline-flex items-center gap-1"><Utensils className="h-3 w-3" />{t("serves")} {recipe?.servings ?? "—"}</span>
                     <span>{new Date(entry.generated_at).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}</span>
                   </div>
                 </div>
@@ -84,7 +86,7 @@ export function RecentRecipesPage() {
                   )}
                   <div className="grid sm:grid-cols-2 gap-5">
                     <div>
-                      <h3 className="font-serif text-base mb-2">Ingredients</h3>
+                      <h3 className="font-serif text-base mb-2">{t("ingredients")}</h3>
                       <ul className="space-y-1.5">
                         {recipe.ingredients.map((ing, i) => (
                           <li key={i} className="flex items-start gap-2 text-sm text-charcoal-700">
@@ -94,7 +96,7 @@ export function RecentRecipesPage() {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="font-serif text-base mb-2">Steps</h3>
+                      <h3 className="font-serif text-base mb-2">{t("steps")}</h3>
                       <ol className="space-y-2">
                         {recipe.steps.map((step, i) => (
                           <li key={i} className="flex gap-2.5 text-sm text-charcoal-700">
@@ -108,10 +110,10 @@ export function RecentRecipesPage() {
                   {entry.nutrition && (
                     <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-charcoal-700">
                       <span className="inline-flex items-center gap-1"><Flame className="h-3 w-3 text-clay-500" />{entry.nutrition.calories} kcal</span>
-                      <span>Protein {entry.nutrition.protein_g}g</span>
-                      <span>Carbs {entry.nutrition.carbs_g}g</span>
-                      <span>Fat {entry.nutrition.fat_g}g</span>
-                      <span className="muted">AI estimate</span>
+                      <span>{t("protein")} {entry.nutrition.protein_g}g</span>
+                      <span>{t("carbs")} {entry.nutrition.carbs_g}g</span>
+                      <span>{t("fat")} {entry.nutrition.fat_g}g</span>
+                      <span className="muted">{t("aiEstimate")}</span>
                     </div>
                   )}
                 </div>

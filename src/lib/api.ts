@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { FlexSession, NutritionHistoryEntry, PantryItem, PantryFlag, Profile, Recipe, Tier } from "./supabase";
+import type { FlexSession, MealPlan, MealPlanDay, MealPlanSettings, NutritionHistoryEntry, PantryItem, PantryFlag, Profile, Recipe, Tier } from "./supabase";
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
@@ -201,6 +201,43 @@ export async function adjustRecipe(payload: {
     ...payload,
     action: "adjust",
   });
+}
+
+// Meal Plan Generator
+
+export interface MealPlanResponse {
+  plan: MealPlanDay[];
+}
+
+export async function generateMealPlan(payload: {
+  profile: Profile;
+  pantry: PantryItem[];
+  duration: string;
+  settings: MealPlanSettings;
+  language: string;
+  regenerate?: { dayIndex: number; mealSlot: string };
+  existingPlan?: MealPlanDay[];
+}): Promise<MealPlanResponse> {
+  return callEdgeFunction<MealPlanResponse>("generate-meal-plan", payload);
+}
+
+export async function saveMealPlan(duration: string, settings: MealPlanSettings, planData: MealPlanDay[]): Promise<MealPlan> {
+  const { data, error } = await supabase
+    .from("meal_plans")
+    .insert({ duration, settings, plan_data: planData })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as MealPlan;
+}
+
+export async function fetchMealPlans(): Promise<MealPlan[]> {
+  const { data, error } = await supabase
+    .from("meal_plans")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as MealPlan[];
 }
 
 async function callEdgeFunction<T>(name: string, body: unknown): Promise<T> {

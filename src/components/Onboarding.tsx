@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { useAuth } from "../lib/auth";
+import { useI18n } from "../lib/i18n";
 import { upsertProfile } from "../lib/api";
 import type { Profile } from "../lib/supabase";
 import { ChipSelector } from "./ChipSelector";
 import { Logo, Wordmark } from "./Logo";
 import {
-  AlertCircle, ChevronLeft, ChevronRight, Loader2, Minus, Plus, Salad, Globe, Users, Target,
+  AlertCircle, ChevronLeft, ChevronRight, Loader2, Minus, Plus, Salad, Globe, Users, Target, Compass, Heart, Utensils,
 } from "lucide-react";
 
-const TOTAL = 5;
+const TOTAL = 8;
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
+  const { t } = useI18n();
   const { user, profile, ensureProfileRow } = useAuth();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -24,6 +26,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     adults: 1,
     children: 0,
     goals: [],
+    cuisine_theme: [],
+    comfort_style: [],
+    adventure_level: [],
     onboarded: false,
   };
 
@@ -54,7 +59,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <Logo className="h-8 w-8" />
           <Wordmark className="text-lg" />
         </div>
-        <div className="text-sm muted">Step {step + 1} of {TOTAL}</div>
+        <div className="text-sm muted">{t("onboardingStep", { n: step + 1, total: TOTAL })}</div>
       </header>
 
       <div className="px-6">
@@ -74,8 +79,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             {step === 0 && (
               <Step
                 icon={<AlertCircle className="h-6 w-6" />}
-                title="Any food allergies or exclusions?"
-                subtitle="We'll never include these in your recipes. Pick all that apply."
+                title={t("stepAllergiesTitle")}
+                subtitle={t("stepAllergiesSub")}
               >
                 <ChipSelector
                   category="allergy"
@@ -90,8 +95,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             {step === 1 && (
               <Step
                 icon={<Salad className="h-6 w-6" />}
-                title="What's your dietary lifestyle?"
-                subtitle="This shapes every recipe we suggest."
+                title={t("stepLifestyleTitle")}
+                subtitle={t("stepLifestyleSub")}
               >
                 <ChipSelector
                   category="lifestyle"
@@ -104,8 +109,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             {step === 2 && (
               <Step
                 icon={<Globe className="h-6 w-6" />}
-                title="Which cuisines do you love?"
-                subtitle="We'll lean toward these when we can. Pick as many as you like."
+                title={t("stepCuisinesTitle")}
+                subtitle={t("stepCuisinesSub")}
               >
                 <ChipSelector
                   category="cuisine"
@@ -118,25 +123,25 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             {step === 3 && (
               <Step
                 icon={<Users className="h-6 w-6" />}
-                title="How big is your household?"
-                subtitle="We'll scale recipe servings to match."
+                title={t("stepHouseholdTitle")}
+                subtitle={t("stepHouseholdSub")}
               >
                 <div className="grid sm:grid-cols-2 gap-4">
                   <Counter
-                    label="Adults"
+                    label={t("adults")}
                     value={draft.adults}
                     onChange={(adults) => setDraft({ ...draft, adults: Math.max(0, adults) })}
                     min={0}
                   />
                   <Counter
-                    label="Children"
+                    label={t("children")}
                     value={draft.children}
                     onChange={(children) => setDraft({ ...draft, children: Math.max(0, children) })}
                     min={0}
                   />
                 </div>
                 <p className="muted text-sm mt-4">
-                  Total servings target: <span className="font-medium text-charcoal-900">{Math.max(1, draft.adults + Math.round(draft.children * 0.6))}</span>
+                  {t("totalServings")} <span className="font-medium text-charcoal-900">{Math.max(1, draft.adults + Math.round(draft.children * 0.6))}</span>
                 </p>
               </Step>
             )}
@@ -144,13 +149,55 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             {step === 4 && (
               <Step
                 icon={<Target className="h-6 w-6" />}
-                title="What matters most in meal planning?"
-                subtitle="Pick all the goals you care about — we'll optimize for them."
+                title={t("stepGoalsTitle")}
+                subtitle={t("stepGoalsSub")}
               >
                 <ChipSelector
                   category="goal"
                   selected={draft.goals}
                   onChange={(goals) => setDraft({ ...draft, goals })}
+                />
+              </Step>
+            )}
+
+            {step === 5 && (
+              <Step
+                icon={<Utensils className="h-6 w-6" />}
+                title={t("stepCuisineThemeTitle")}
+                subtitle={t("stepCuisineThemeSub")}
+              >
+                <ChipSelector
+                  category="cuisine_theme"
+                  selected={draft.cuisine_theme}
+                  onChange={(cuisine_theme) => setDraft({ ...draft, cuisine_theme })}
+                />
+              </Step>
+            )}
+
+            {step === 6 && (
+              <Step
+                icon={<Heart className="h-6 w-6" />}
+                title={t("stepComfortStyleTitle")}
+                subtitle={t("stepComfortStyleSub")}
+              >
+                <ChipSelector
+                  category="comfort_style"
+                  selected={draft.comfort_style}
+                  onChange={(comfort_style) => setDraft({ ...draft, comfort_style })}
+                />
+              </Step>
+            )}
+
+            {step === 7 && (
+              <Step
+                icon={<Compass className="h-6 w-6" />}
+                title={t("stepAdventureTitle")}
+                subtitle={t("stepAdventureSub")}
+              >
+                <ChipSelector
+                  category="adventure_level"
+                  selected={draft.adventure_level}
+                  onChange={(adventure_level) => setDraft({ ...draft, adventure_level })}
                 />
               </Step>
             )}
@@ -170,16 +217,16 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               disabled={step === 0 || saving}
               className="btn-ghost"
             >
-              <ChevronLeft className="h-4 w-4" /> Back
+              <ChevronLeft className="h-4 w-4" /> {t("back")}
             </button>
             {step < TOTAL - 1 ? (
               <button type="button" onClick={next} className="btn-primary">
-                Continue <ChevronRight className="h-4 w-4" />
+                {t("continue")} <ChevronRight className="h-4 w-4" />
               </button>
             ) : (
               <button type="button" onClick={finish} disabled={saving} className="btn-primary">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Start cooking
+                {t("startCooking")}
               </button>
             )}
           </div>
