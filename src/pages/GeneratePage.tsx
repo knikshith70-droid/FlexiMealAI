@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "../lib/i18n";
 import {
   addPantryItem, addPantryItemsWithDate, adjustRecipe, deletePantryItem, fetchLatestSession,
-  fetchPantry, generateRecipe, saveSession, addNutritionHistory,
+  fetchPantry, fetchNutritionHistory, generateRecipe, saveSession, addNutritionHistory,
 } from "../lib/api";
-import type { FlexSession, PantryItem, Profile, Recipe } from "../lib/supabase";
+import type { FlexSession, NutritionHistoryEntry, PantryItem, Profile, Recipe } from "../lib/supabase";
 import { RecipeCard } from "../components/RecipeCard";
 import { ReceiptOCR } from "../components/ReceiptOCR";
 import {
@@ -41,6 +41,7 @@ export function GeneratePage({ profile }: Props) {
   const [pantryDraft, setPantryDraft] = useState("");
   const [flex, setFlex] = useState<FlexState>(DEFAULT_FLEX);
   const [lastSession, setLastSession] = useState<FlexSession | null>(null);
+  const [recentHistory, setRecentHistory] = useState<NutritionHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -52,10 +53,15 @@ export function GeneratePage({ profile }: Props) {
     let mounted = true;
     (async () => {
       try {
-        const [items, last] = await Promise.all([fetchPantry(), fetchLatestSession()]);
+        const [items, last, history] = await Promise.all([
+          fetchPantry(),
+          fetchLatestSession(),
+          fetchNutritionHistory(30),
+        ]);
         if (!mounted) return;
         setPantry(items);
         setLastSession(last);
+        setRecentHistory(history);
         if (last) {
           setFlex({
             stock_level: last.stock_level as StockLevel,
@@ -103,16 +109,19 @@ export function GeneratePage({ profile }: Props) {
   };
 
   const sameAsYesterday = () => {
-    if (!lastSession) return;
-    setFlex({
+    if (!lastSession || generating) return;
+    const restored: FlexState = {
       stock_level: lastSession.stock_level as StockLevel,
       cook_capacity: lastSession.cook_capacity as CookCapacity,
       meal_type: lastSession.meal_type as MealType,
       comfort_score: lastSession.comfort_score,
-    });
+    };
+    setFlex(restored);
+    void generate(restored);
   };
 
-  const generate = async () => {
+  const generate = async (override?: FlexState) => {
+    const active = override ?? flex;
     setGenerating(true);
     setError(null);
     setRecipes([]);
@@ -121,22 +130,28 @@ export function GeneratePage({ profile }: Props) {
       const res = await generateRecipe({
         profile,
         pantry,
-        flex: { ...flex, comfort_score: flex.comfort_score },
+        flex: { ...active, comfort_score: active.comfort_score },
         tier: "standard",
         language: lang,
+        recentRecipes: recentHistory.map((h) => ({
+          title: h.recipe_title,
+          tags: h.recipe_data?.tags ?? [],
+          generated_at: h.generated_at,
+        })),
       });
       setRecipes(res.recipes);
       setPantryFlags(res.pantry_flags);
-      await Promise.all(res.recipes.map((r) => addNutritionHistory(r, flex.meal_type)));
+      await Promise.all(res.recipes.map((r) => addNutritionHistory(r, active.meal_type)));
       await saveSession({
-        stock_level: flex.stock_level,
-        cook_capacity: flex.cook_capacity,
-        meal_type: flex.meal_type,
-        comfort_score: flex.comfort_score,
+        stock_level: active.stock_level,
+        cook_capacity: active.cook_capacity,
+        meal_type: active.meal_type,
+        comfort_score: active.comfort_score,
         pantry_snapshot: pantry.map((p) => p.name),
       });
-      const last = await fetchLatestSession();
+      const [last, history] = await Promise.all([fetchLatestSession(), fetchNutritionHistory(30)]);
       setLastSession(last);
+      setRecentHistory(history);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Recipe generation failed.");
     } finally {
@@ -187,9 +202,11 @@ export function GeneratePage({ profile }: Props) {
         <button
           type="button"
           onClick={sameAsYesterday}
-          className="mb-5 inline-flex items-center gap-2 rounded-full bg-sage-100 text-sage-800 px-4 py-2 text-sm font-medium hover:bg-sage-200 transition active:scale-[0.98]"
+          disabled={generating}
+          className="mb-5 inline-flex items-center gap-2 rounded-full bg-sage-100 text-sage-800 px-4 py-2 text-sm font-medium hover:bg-sage-200 transition active:scale-[0.98] disabled:opacity-60"
         >
-          <History className="h-4 w-4" /> {t("sameAsYesterday")}
+          {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <History className="h-4 w-4" />}
+          {generating ? t("generating") : t("sameAsYesterday")}
         </button>
       )}
 
@@ -334,7 +351,7 @@ export function GeneratePage({ profile }: Props) {
       )}
 
       <div className="mt-6 flex justify-center">
-        <button type="button" onClick={generate} disabled={generating} className="btn-clay text-base px-7 py-3.5">
+        <button type="button" onClick={() => generate()} disabled={generating} className="btn-clay text-base px-7 py-3.5">
           {generating ? <Loader2 className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5" />}
           {generating ? t("generating") : t("generate")}
         </button>

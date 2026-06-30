@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { FlexSession, FavoriteRecipe, NutritionHistoryEntry, PantryItem, PantryFlag, Profile, Recipe, Tier } from "./supabase";
+import type { FlexSession, NutritionHistoryEntry, PantryItem, PantryFlag, Profile, Recipe, Tier } from "./supabase";
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
@@ -130,32 +130,6 @@ export async function fetchSavedRecipes() {
   return data ?? [];
 }
 
-// Favorites
-
-export async function fetchFavorites(): Promise<FavoriteRecipe[]> {
-  const { data, error } = await supabase
-    .from("favorites")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as FavoriteRecipe[];
-}
-
-export async function addFavorite(recipe: Recipe): Promise<FavoriteRecipe> {
-  const { data, error } = await supabase
-    .from("favorites")
-    .insert({ recipe_title: recipe.title, recipe_data: recipe })
-    .select()
-    .single();
-  if (error) throw error;
-  return data as FavoriteRecipe;
-}
-
-export async function deleteFavorite(id: string) {
-  const { error } = await supabase.from("favorites").delete().eq("id", id);
-  if (error) throw error;
-}
-
 // Nutrition history
 
 export async function addNutritionHistory(recipe: Recipe, mealType: string): Promise<void> {
@@ -204,6 +178,7 @@ export async function generateRecipe(payload: {
   };
   tier: Tier;
   language: string;
+  recentRecipes?: { title: string; tags: string[]; generated_at: string }[];
 }): Promise<GenerateResponse> {
   return callEdgeFunction<GenerateResponse>("generate-recipe", payload);
 }

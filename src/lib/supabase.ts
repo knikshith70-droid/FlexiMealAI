@@ -86,14 +86,6 @@ export interface SavedRecipe extends Recipe {
   nutrition?: Nutrition;
 }
 
-export interface FavoriteRecipe {
-  id: string;
-  user_id: string;
-  recipe_title: string;
-  recipe_data: Recipe;
-  created_at: string;
-}
-
 export interface NutritionHistoryEntry {
   id: string;
   user_id: string;

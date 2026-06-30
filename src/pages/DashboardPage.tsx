@@ -5,7 +5,7 @@ import type { NutritionHistoryEntry, PantryItem } from "../lib/supabase";
 import { type Page } from "../lib/nav";
 import {
   Flame, Sparkles, Clock, Utensils, History, ChevronRight,
-  Loader2, AlertCircle, Bookmark, BarChart2,
+  Loader2, AlertCircle, Bookmark,
 } from "lucide-react";
 
 interface Props {
@@ -100,11 +100,11 @@ export function DashboardPage({ onNavigate }: Props) {
           onClick={() => onNavigate("saved")}
         />
         <QuickCard
-          icon={<BarChart2 className="h-8 w-8 text-emerald-600" />}
-          label="Nutrition Log"
-          sub="Track your meals"
+          icon={<History className="h-8 w-8 text-emerald-600" />}
+          label="Recent Recipes"
+          sub="Your full history"
           color="bg-emerald-50 border-emerald-200"
-          onClick={() => onNavigate("nutrition-history")}
+          onClick={() => onNavigate("recent")}
         />
       </div>
 
@@ -162,13 +162,13 @@ export function DashboardPage({ onNavigate }: Props) {
         <section className="mt-8">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-serif text-xl">Recent recipes</h2>
-            <button type="button" onClick={() => onNavigate("nutrition-history")} className="btn-ghost text-sm px-3 py-1.5">
+            <button type="button" onClick={() => onNavigate("recent")} className="btn-ghost text-sm px-3 py-1.5">
               See all <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {recent.map((entry) => (
-              <div key={entry.id} className="card p-4 hover:border-sage-300 transition cursor-pointer" onClick={() => onNavigate("nutrition-history")}>
+              <div key={entry.id} className="card p-4 hover:border-sage-300 transition cursor-pointer" onClick={() => onNavigate("recent")}>
                 <div className="font-medium text-charcoal-900 text-sm mb-1 line-clamp-1">{entry.recipe_title}</div>
                 <div className="flex items-center gap-3 text-xs muted">
                   <span className="inline-flex items-center gap-1">

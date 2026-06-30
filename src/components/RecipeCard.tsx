@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { PantryFlag, Profile, Recipe } from "../lib/supabase";
-import { saveRecipe, addFavorite } from "../lib/api";
+import { saveRecipe } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { RecipeImage } from "./RecipeImage";
 import { NutritionChart } from "./NutritionChart";
 import {
-  Bookmark, Check, Clock, Flame, Heart, Leaf, Loader2, Microwave,
+  Bookmark, Check, Clock, Flame, Leaf, Loader2, Microwave,
   Soup, Utensils, Wind, AlertCircle,
 } from "lucide-react";
 
@@ -23,8 +23,6 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
   const { t } = useI18n();
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [favorited, setFavorited] = useState(false);
-  const [favoriting, setFavoriting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleSave = async () => {
@@ -37,20 +35,6 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
       setSaveError(e instanceof Error ? e.message : "Could not save recipe.");
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleFavorite = async () => {
-    if (favorited) return;
-    setFavoriting(true);
-    setSaveError(null);
-    try {
-      await addFavorite(recipe);
-      setFavorited(true);
-    } catch (e) {
-      setSaveError(e instanceof Error ? e.message : "Could not add to favorites.");
-    } finally {
-      setFavoriting(false);
     }
   };
 
@@ -90,24 +74,8 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
               </div>
             )}
           </div>
-          {/* Save + Favorite buttons */}
+          {/* Save button */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleFavorite}
-              disabled={favoriting || favorited}
-              className={`h-9 w-9 inline-flex items-center justify-center rounded-full border transition-all duration-200 active:scale-95 ${
-                favorited
-                  ? "bg-rose-50 border-rose-300 text-rose-500"
-                  : "bg-cream-100 border-cream-300 text-charcoal-700/60 hover:border-rose-300 hover:text-rose-400"
-              }`}
-              aria-label="Add to favorites"
-            >
-              {favoriting
-                ? <Loader2 className="h-4 w-4 animate-spin" />
-                : <Heart className={`h-4 w-4 ${favorited ? "fill-rose-400 text-rose-400" : ""}`} />
-              }
-            </button>
             <button
               type="button"
               onClick={handleSave}

@@ -2,14 +2,13 @@ import { useEffect } from "react";
 import { useAuth } from "../lib/auth";
 import { useNav, type Page } from "../lib/nav";
 import {
-  LayoutDashboard, Bookmark, Heart, BarChart2, Globe, Settings, LogOut, X,
+  LayoutDashboard, Bookmark, History, Globe, Settings, LogOut, X,
 } from "lucide-react";
 
 const NAV_ITEMS: { page: Page; label: string; icon: React.ReactNode }[] = [
   { page: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
   { page: "saved", label: "Saved Recipes", icon: <Bookmark className="h-5 w-5" /> },
-  { page: "favorites", label: "Favorites", icon: <Heart className="h-5 w-5" /> },
-  { page: "nutrition-history", label: "Nutrition History", icon: <BarChart2 className="h-5 w-5" /> },
+  { page: "recent", label: "Recent Recipes", icon: <History className="h-5 w-5" /> },
   { page: "language", label: "Language Settings", icon: <Globe className="h-5 w-5" /> },
   { page: "account", label: "Account Settings", icon: <Settings className="h-5 w-5" /> },
 ];

@@ -4,8 +4,7 @@ export type Page =
   | "dashboard"
   | "generate"
   | "saved"
-  | "favorites"
-  | "nutrition-history"
+  | "recent"
   | "language"
   | "account";
 

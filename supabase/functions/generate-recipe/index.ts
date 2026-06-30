@@ -53,6 +53,13 @@ interface RequestBody {
   language?: string;
   adjustment?: string;
   previousRecipe?: RecipeShape;
+  recentRecipes?: RecentRecipeHint[];
+}
+
+interface RecentRecipeHint {
+  title: string;
+  tags: string[];
+  generated_at: string;
 }
 
 interface Nutrition {
@@ -134,6 +141,33 @@ function buildPrompt(body: RequestBody, flaggedPantry: ReturnType<typeof flagUse
   const cuisinesLine = profile.cuisines.length ? profile.cuisines.join(", ") : "no preference";
   const goalsLine = profile.goals.length ? profile.goals.join(", ") : "none specified";
 
+  // Build a learning signal from the user's recent recipe history.
+  // Weight more recent recipes higher (exponential decay), then surface the
+  // most common tags so the model leans toward cuisines/dish styles the user
+  // has actually generated or revisited before.
+  const recent = (body.recentRecipes ?? []).slice(0, 30);
+  const tagWeights: Record<string, number> = {};
+  const titleList: string[] = [];
+  const now = Date.now();
+  for (const r of recent) {
+    const ageDays = Math.max(0, (now - new Date(r.generated_at).getTime()) / 86400000);
+    const weight = Math.exp(-ageDays / 14); // half-life ~10 days
+    for (const tag of (r.tags ?? [])) {
+      const key = tag.trim().toLowerCase();
+      if (!key) continue;
+      tagWeights[key] = (tagWeights[key] ?? 0) + weight;
+    }
+    if (r.title) titleList.push(r.title);
+  }
+  const topTags = Object.entries(tagWeights)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([tag]) => tag);
+
+  const learningLine = topTags.length
+    ? `LEARNING SIGNAL — based on the user's recent history, they tend to enjoy recipes tagged with: ${topTags.join(", ")}. Lean toward similar cuisines, ingredients, or dish styles where it fits the pantry and constraints, while still keeping the new suggestions distinct from these recent ones: ${titleList.slice(0, 8).join(", ")}.`
+    : "";
+
   const tierNote =
     tier === "pro" ? "This is the Pro tier — provide advanced personalization: creative flavor pairings, technique-driven steps, and varied global inspiration across the recipes. Make each recipe distinctly different from the others." :
     tier === "plus" ? "This is the Plus tier — provide a good variety across the recipes with thoughtful personalization." :
@@ -169,7 +203,7 @@ CURRENT CONTEXT:
 PANTRY ITEMS (each recipe MUST be built primarily from these):
 ${pantryNames.length ? pantryNames.join(", ") : "(pantry is empty — suggest very simple recipes using only oil, salt, pepper, and water, and note in the description that the pantry is empty)"}
 
-${useSoonItems.length ? `USE-SOON ITEMS (at least one recipe MUST feature one of these prominently — they are near spoilage): ${useSoonItems.join(", ")}\n` : ""}ALLOWED ADDITIONS (at most a few, only if needed): cooking oil, salt, black pepper, water, and one or two common dried spices (e.g. cumin, oregano, paprika). Do NOT add any other ingredient that is not in the pantry list.
+${useSoonItems.length ? `USE-SOON ITEMS (at least one recipe MUST feature one of these prominently — they are near spoilage): ${useSoonItems.join(", ")}\n` : ""}${learningLine ? `${learningLine}\n\n` : ""}ALLOWED ADDITIONS (at most a few, only if needed): cooking oil, salt, black pepper, water, and one or two common dried spices (e.g. cumin, oregano, paprika). Do NOT add any other ingredient that is not in the pantry list.
 
 OUTPUT REQUIREMENTS:
 1. Each ingredient list must be dominated by pantry items. List each ingredient with a quantity.
