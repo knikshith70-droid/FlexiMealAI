@@ -6,10 +6,10 @@ import type { Profile } from "../lib/supabase";
 import { ChipSelector } from "./ChipSelector";
 import { Logo, Wordmark } from "./Logo";
 import {
-  AlertCircle, ChevronLeft, ChevronRight, Loader2, Minus, Plus, Salad, Globe, Users, Target, Compass, Heart, Utensils,
+  AlertCircle, ChevronLeft, ChevronRight, Loader2, Minus, Plus, Salad, Globe, Users, Target, Compass, Heart, Utensils, ChefHat, Clock, Flame,
 } from "lucide-react";
 
-const TOTAL = 8;
+const TOTAL = 11;
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const { t } = useI18n();
@@ -29,6 +29,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     cuisine_theme: [],
     comfort_style: [],
     adventure_level: [],
+    cooking_skill: [],
+    meal_occasion: [],
+    flavor_profile: [],
     onboarded: false,
   };
 
@@ -198,6 +201,53 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   category="adventure_level"
                   selected={draft.adventure_level}
                   onChange={(adventure_level) => setDraft({ ...draft, adventure_level })}
+                />
+              </Step>
+            )}
+
+            {step === 8 && (
+              <Step
+                icon={<ChefHat className="h-6 w-6" />}
+                title={t("stepCookingSkillTitle")}
+                subtitle={t("stepCookingSkillSub")}
+              >
+                <ChipSelector
+                  category="cooking_skill"
+                  selected={draft.cooking_skill}
+                  onChange={(cooking_skill) => setDraft({ ...draft, cooking_skill })}
+                  color="sage"
+                />
+              </Step>
+            )}
+
+            {step === 9 && (
+              <Step
+                icon={<Clock className="h-6 w-6" />}
+                title={t("stepMealOccasionTitle")}
+                subtitle={t("stepMealOccasionSub")}
+              >
+                <ChipSelector
+                  category="meal_occasion"
+                  selected={draft.meal_occasion}
+                  onChange={(meal_occasion) => setDraft({ ...draft, meal_occasion })}
+                  color="sage"
+                  placeholder="e.g. Date night dinners"
+                />
+              </Step>
+            )}
+
+            {step === 10 && (
+              <Step
+                icon={<Flame className="h-6 w-6" />}
+                title={t("stepFlavorProfileTitle")}
+                subtitle={t("stepFlavorProfileSub")}
+              >
+                <ChipSelector
+                  category="flavor_profile"
+                  selected={draft.flavor_profile}
+                  onChange={(flavor_profile) => setDraft({ ...draft, flavor_profile })}
+                  color="sage"
+                  placeholder="e.g. Garlicky, Herby"
                 />
               </Step>
             )}

@@ -28,6 +28,7 @@ interface Profile {
   allergies: string[]; lifestyle: string[]; cuisines: string[];
   adults: number; children: number; goals: string[];
   cuisine_theme: string[]; comfort_style: string[]; adventure_level: string[];
+  cooking_skill: string[]; meal_occasion: string[]; flavor_profile: string[];
 }
 interface PlanSettings {
   budget: string;
@@ -85,6 +86,9 @@ function buildPrompt(body: RequestBody, days: number) {
   const themeLine = profile.cuisine_theme?.length ? profile.cuisine_theme.join(", ") : "no preference";
   const comfortLine = profile.comfort_style?.length ? profile.comfort_style.join(", ") : "no preference";
   const adventureLine = profile.adventure_level?.length ? profile.adventure_level.join(", ") : "no preference";
+  const skillLine = profile.cooking_skill?.length ? profile.cooking_skill.join(", ") : "not specified";
+  const occasionLine = profile.meal_occasion?.length ? profile.meal_occasion.join(", ") : "not specified";
+  const flavorLine = profile.flavor_profile?.length ? profile.flavor_profile.join(", ") : "no preference";
 
   const budgetLabel =
     settings.budget === "low" ? "budget-friendly (low cost ingredients, minimal waste)" :
@@ -124,6 +128,9 @@ USER PROFILE:
 - Cuisine theme preference: ${themeLine}
 - Comfort style preference: ${comfortLine}
 - Adventure level: ${adventureLine}
+- Cooking skill level: ${skillLine}
+- Typical meal occasions: ${occasionLine}
+- Flavor preferences: ${flavorLine}
 - Household: ${profile.adults} adults, ${profile.children} children
 - Servings to target per meal: ${servings}
 - Goals: ${goalsLine}
