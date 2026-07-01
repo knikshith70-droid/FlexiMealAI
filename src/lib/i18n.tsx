@@ -165,6 +165,7 @@ const en: Dict = {
   recipeUnavailableDesc: "Could not load recipe details. Please try again or regenerate.",
   noIngredients: "No ingredients listed",
   noInstructions: "No instructions available",
+  recipeDataMissing: "Recipe data missing. Click to regenerate.",
   // Nutrition
   nutrition: "Nutrition per serving",
   calories: "Calories",
@@ -383,6 +384,7 @@ const te: Dict = {
   recipeUnavailableDesc: "రెసిపీ వివరాలు లోడ్ కాలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి లేదా మళ్ళీ సృష్టించండి.",
   noIngredients: "పదార్థాలు జాబితా చేయలేదు",
   noInstructions: "సూచనలు అందుబాటులో లేవు",
+  recipeDataMissing: "రెసిపీ డేటా లేదు. మళ్ళీ సృష్టించడానికి క్లిక్ చేయండి.",
   nutrition: "ప్రతి సర్వింగ్‌కు పోషకం",
   calories: "కేలరీలు",
   protein: "ప్రొటీన్",
@@ -594,6 +596,7 @@ const hi: Dict = {
   recipeUnavailableDesc: "रेसिपी विवरण लोड नहीं हो सका। कृपया पुनः प्रयास करें या फिर से बनाएं।",
   noIngredients: "कोई सामग्री सूचीबद्ध नहीं",
   noInstructions: "कोई निर्देश उपलब्ध नहीं है",
+  recipeDataMissing: "रेसिपी डेटा गायब है। पुनः बनाने के लिए क्लिक करें।",
   nutrition: "प्रति सर्विंग पोषण",
   calories: "कैलोरी",
   protein: "प्रोटीन",

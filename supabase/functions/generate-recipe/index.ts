@@ -186,9 +186,16 @@ CORE RULES (never violate):
 - If use-soon items are listed, at least one recipe MUST feature one of them prominently.
 - ${tierNote}
 
+DISH DIVERSITY (CRITICAL):
+- When generating multiple recipes, each MUST be fundamentally different:不同的烹饪技法 (different cooking techniques like stir-fry, roast, simmer, grill, raw/assembly), 不同的风味方向 (different flavor directions like tangy, savory, spicy, fresh/herby, rich/creamy), 不同的主要食材.
+- Consider: soups vs salads vs grain bowls vs stir-fries vs roasted dishes vs sandwiches vs wraps vs one-pot meals.
+- Draw from global cuisines: Italian, Mexican, Indian, Thai, Chinese, Mediterranean, Japanese, Middle Eastern, American comfort, French, Vietnamese, Korean, etc.
+- NO two recipes should share the same primary cooking technique or flavor profile.
+- Each recipe title must be unique and descriptive.
+
 LANGUAGE: Write ALL text (title, description, ingredients, steps, tags) in ${langName}. Use natural, fluent ${langName} appropriate for a home cook.`;
 
-  let user = `Generate ${count} ${flex.meal_type} recipe${count > 1 ? "s" : ""}. Make each recipe distinctly different (different flavor profiles, techniques, or primary ingredients from the pantry).
+  let user = `Generate ${count} ${flex.meal_type} recipe${count > 1 ? "s" : ""}. CRITICAL: Each recipe must be FUNDAMENTALLY DIFFERENT from the others - different cooking technique (roast, stir-fry, simmer, grill, assemble raw), different flavor direction (savory/umami, tangy/citrus, spicy, fresh/herby, rich/creamy), and different primary pantry ingredient focus.
 
 USER PROFILE:
 - Allergies / exclusions (HARD CONSTRAINT — never include): ${allergiesLine}

@@ -117,9 +117,19 @@ CORE RULES (never violate):
 - NUTRITIONAL BALANCE: aim for balanced daily totals (calories, protein, carbs, fat) appropriate for the household size.
 - Each day has exactly 4 slots: breakfast, lunch, dinner, snacks.
 
+DISH DIVERSITY (CRITICAL):
+- Each meal across ALL days must be UNIQUE - no repeated dishes, no similar flavor profiles on consecutive days.
+- VARY cooking techniques: stir-fry, roast, simmer/soup, grill, steam, raw/assembly, bake, saute.
+- VARY flavor directions: savory/umami, tangy/citrusy, spicy, fresh/herby, rich/creamy, smoky.
+- VARY global inspiration: Italian, Mexican, Indian, Thai, Chinese, Mediterranean, Japanese, Middle Eastern, American comfort, French, Vietnamese, Korean.
+- Breakfasts: think beyond just eggs - consider porridges, smoothie bowls, pancakes, savory breakfasts, breakfast wraps, baked goods, yogurt parfaits.
+- Lunches: salads, grain bowls, sandwiches, wraps, soups, leftovers-reimagined, poke bowls.
+- Dinners: one-pot meals, stir-fries, roasted dishes, pasta, curries, stews, sheet-pan meals.
+- Snacks: energy bites, roasted nuts, fruit combinations, dip and chips, mini wraps, savory bites.
+
 LANGUAGE: Write ALL text (title, description, ingredients, steps, tags) in ${langName}. Use natural, fluent ${langName} appropriate for a home cook.`;
 
-  let user = `Generate a ${days}-day meal plan. Each day needs breakfast, lunch, dinner, and snacks. Make every meal distinct across all days.
+  let user = `Generate a ${days}-day meal plan. Each day needs breakfast, lunch, dinner, and snacks. CRITICAL DIVERSITY: Every single meal must be FUNDAMENTALLY DIFFERENT - different cooking technique, different flavor profile, different global inspiration. No two meals should feel similar.
 
 USER PROFILE:
 - Allergies / exclusions (HARD CONSTRAINT): ${allergiesLine}

@@ -354,39 +354,68 @@ function MealSlot({
 }) {
   const { t } = useI18n();
   const [showModal, setShowModal] = useState(false);
-  const recipe = day[slot];
+
+  // Safely get recipe with fallback
+  const recipe: Recipe = day?.[slot] ?? {
+    title: t("recipeUnavailable"),
+    description: "",
+    time_minutes: 30,
+    servings: 1,
+    ingredients: [],
+    steps: [],
+    tags: [],
+  };
+
   const isRegen = regenerating?.dayIndex === dayIndex && regenerating?.slot === slot;
+  const hasValidData = recipe?.title && recipe.title !== t("recipeUnavailable");
+
   return (
     <>
       <button
         type="button"
-        onClick={() => setShowModal(true)}
-        className="w-full text-left rounded-xl bg-cream-100/50 border border-cream-200/70 p-4 hover:bg-cream-100/80 hover:border-cream-300 transition group"
+        onClick={() => hasValidData && setShowModal(true)}
+        className={`w-full text-left rounded-xl border p-4 transition group ${
+          hasValidData
+            ? "bg-cream-100/50 border-cream-200/70 hover:bg-cream-100/80 hover:border-cream-300"
+            : "bg-clay-50/50 border-clay-200/50 cursor-not-allowed"
+        }`}
+        disabled={!hasValidData}
       >
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="text-xs font-semibold uppercase tracking-wider text-sage-700">{label}</div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onRegenerate(dayIndex, slot); }}
-              disabled={regenerating !== null}
-              className="h-7 w-7 inline-flex items-center justify-center rounded-full text-charcoal-700/50 hover:text-sage-700 hover:bg-sage-50 transition disabled:opacity-40"
-              aria-label="Regenerate meal"
-            >
-              {isRegen ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-            </button>
+          {hasValidData && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onRegenerate(dayIndex, slot); }}
+                disabled={regenerating !== null}
+                className="h-7 w-7 inline-flex items-center justify-center rounded-full text-charcoal-700/50 hover:text-sage-700 hover:bg-sage-50 transition disabled:opacity-40"
+                aria-label="Regenerate meal"
+              >
+                {isRegen ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          )}
+        </div>
+        {hasValidData ? (
+          <>
+            <div className="font-medium text-charcoal-900 text-sm mb-1 group-hover:text-sage-700 transition">{recipe.title}</div>
+            <p className="text-xs text-charcoal-700 leading-relaxed line-clamp-2 mb-2">{recipe.description}</p>
+            <div className="flex items-center gap-3 text-xs muted">
+              <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{recipe.time_minutes}m</span>
+              <span className="inline-flex items-center gap-1"><Utensils className="h-3 w-3" />{recipe.servings}</span>
+              {recipe.nutrition?.calories != null && <span>{recipe.nutrition.calories} kcal</span>}
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center gap-2 text-clay-600 text-sm">
+            <AlertCircle className="h-4 w-4" />
+            <span>{t("recipeDataMissing")}</span>
           </div>
-        </div>
-        <div className="font-medium text-charcoal-900 text-sm mb-1 group-hover:text-sage-700 transition">{recipe.title}</div>
-        <p className="text-xs text-charcoal-700 leading-relaxed line-clamp-2 mb-2">{recipe.description}</p>
-        <div className="flex items-center gap-3 text-xs muted">
-          <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{recipe.time_minutes}m</span>
-          <span className="inline-flex items-center gap-1"><Utensils className="h-3 w-3" />{recipe.servings}</span>
-          {recipe.nutrition?.calories != null && <span>{recipe.nutrition.calories} kcal</span>}
-        </div>
+        )}
       </button>
 
-      {showModal && (
+      {showModal && hasValidData && (
         <RecipeDetailModal
           recipe={recipe}
           pantry={pantry}

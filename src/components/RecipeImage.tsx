@@ -11,8 +11,12 @@ export function RecipeImage({ title, description }: Props) {
   const { t } = useI18n();
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
 
-  const prompt = `professional food photography, ${title}, ${description.slice(0, 80)}, overhead shot, natural lighting, on a ceramic plate, rustic wooden table, appetizing, high detail, shallow depth of field`;
-  const seed = title.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40) || "fleximeal";
+  // Safe defaults
+  const safeTitle = title?.trim() || "Homemade Dish";
+  const safeDesc = description?.slice(0, 100) || "";
+
+  const prompt = `professional food photography, ${safeTitle}, ${safeDesc}, overhead shot, natural lighting, on a ceramic plate, rustic wooden table, appetizing, high detail, shallow depth of field`;
+  const seed = safeTitle.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40) || "comfymeal";
   // Pollinations.ai — free, no API key, returns an image directly
   const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=768&height=512&seed=${seed}&nologo=true&model=flux`;
 
@@ -22,7 +26,17 @@ export function RecipeImage({ title, description }: Props) {
     img.src = url;
     img.onload = () => setStatus("loaded");
     img.onerror = () => setStatus("error");
-    return () => { img.onload = null; img.onerror = null; };
+
+    // Timeout fallback - if image doesn't load in 15s, show error
+    const timeout = setTimeout(() => {
+      if (status === "loading") setStatus("error");
+    }, 15000);
+
+    return () => {
+      img.onload = null;
+      img.onerror = null;
+      clearTimeout(timeout);
+    };
   }, [url]);
 
   if (status === "error") {
@@ -44,14 +58,14 @@ export function RecipeImage({ title, description }: Props) {
           <p className="text-xs muted">{t("loadingImage")}</p>
         </div>
       )}
-      {status === "loaded" && (
-        <img
-          src={url}
-          alt={title}
-          className="w-full h-full object-cover animate-fade-in"
-          loading="lazy"
-        />
-      )}
+      <img
+        src={url}
+        alt={safeTitle}
+        className={`w-full h-full object-cover transition-opacity duration-500 ${status === "loaded" ? "opacity-100" : "opacity-0"}`}
+        loading="lazy"
+        onLoad={() => setStatus("loaded")}
+        onError={() => setStatus("error")}
+      />
     </div>
   );
 }
