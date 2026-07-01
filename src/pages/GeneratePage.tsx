@@ -369,6 +369,7 @@ export function GeneratePage({ profile }: Props) {
               onAdjust={(label, instruction) => adjust(i, label, instruction)}
               profile={profile}
               index={i}
+              pantry={pantry}
             />
           ))}
         </div>

@@ -1,12 +1,13 @@
 import { useState } from "react";
-import type { PantryFlag, Profile, Recipe } from "../lib/supabase";
+import type { PantryFlag, PantryItem, Profile, Recipe } from "../lib/supabase";
 import { saveRecipe } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { RecipeImage } from "./RecipeImage";
 import { NutritionChart } from "./NutritionChart";
+import { RecipeDetailModal } from "./RecipeDetailModal";
 import {
   Bookmark, Check, Clock, Flame, Leaf, Loader2, Microwave, Pencil,
-  Soup, Utensils, Wind, AlertCircle,
+  Soup, Utensils, Wind, AlertCircle, Eye,
 } from "lucide-react";
 
 export interface RecipeCardProps {
@@ -17,15 +18,17 @@ export interface RecipeCardProps {
   onAdjust: (label: string, instruction: string) => void;
   profile: Profile;
   index: number;
+  pantry: PantryItem[];
 }
 
-export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdjust, profile, index }: RecipeCardProps) {
+export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdjust, profile, index, pantry }: RecipeCardProps) {
   const { t } = useI18n();
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [customText, setCustomText] = useState("");
+  const [showModal, setShowModal] = useState(false);
 
   const handleSave = async () => {
     setSaving(true);
@@ -76,8 +79,16 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
               </div>
             )}
           </div>
-          {/* Save button */}
+          {/* View + Save buttons */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="btn-primary"
+            >
+              <Eye className="h-4 w-4" />
+              {t("viewRecipe")}
+            </button>
             <button
               type="button"
               onClick={handleSave}
@@ -213,6 +224,14 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
           )}
         </div>
       </div>
+
+      {showModal && (
+        <RecipeDetailModal
+          recipe={recipe}
+          pantry={pantry}
+          onClose={() => setShowModal(false)}
+        />
+      )}
     </div>
   );
 }

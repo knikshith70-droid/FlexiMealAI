@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "../lib/i18n";
 import { addPantryItem, deletePantryItem, fetchPantry, generateMealPlan, saveMealPlan } from "../lib/api";
-import type { MealPlanDay, MealPlanSettings, PantryItem, Profile } from "../lib/supabase";
+import type { MealPlanDay, MealPlanSettings, PantryItem, Profile, Recipe } from "../lib/supabase";
+import { RecipeDetailModal } from "../components/RecipeDetailModal";
 import {
   AlertCircle, CalendarRange, Check, Clock, Loader2, Sparkles, Download, RefreshCw, Utensils, Wallet, Timer, Leaf,
   Plus, Refrigerator, Trash2, ChevronDown, ChevronUp,
@@ -311,10 +312,10 @@ export function MealPlanPage({ profile }: Props) {
                 <span className="text-xs muted ml-1">{day.date}</span>
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
-                <MealSlot day={day} slot="breakfast" label={t("breakfastLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} />
-                <MealSlot day={day} slot="lunch" label={t("lunchLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} />
-                <MealSlot day={day} slot="dinner" label={t("dinnerLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} />
-                <MealSlot day={day} slot="snacks" label={t("snacksLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} />
+                <MealSlot day={day} slot="breakfast" label={t("breakfastLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} />
+                <MealSlot day={day} slot="lunch" label={t("lunchLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} />
+                <MealSlot day={day} slot="dinner" label={t("dinnerLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} />
+                <MealSlot day={day} slot="snacks" label={t("snacksLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} />
               </div>
             </section>
           ))}
@@ -341,7 +342,7 @@ function OptionChip({ value, current, set, label }: { value: string; current: st
 }
 
 function MealSlot({
-  day, slot, label, regenerating, dayIndex, onRegenerate,
+  day, slot, label, regenerating, dayIndex, onRegenerate, pantry,
 }: {
   day: MealPlanDay;
   slot: "breakfast" | "lunch" | "dinner" | "snacks";
@@ -349,30 +350,52 @@ function MealSlot({
   regenerating: { dayIndex: number; slot: string } | null;
   dayIndex: number;
   onRegenerate: (dayIndex: number, slot: string) => void;
+  pantry: PantryItem[];
 }) {
+  const { t } = useI18n();
+  const [showModal, setShowModal] = useState(false);
   const recipe = day[slot];
   const isRegen = regenerating?.dayIndex === dayIndex && regenerating?.slot === slot;
   return (
-    <div className="rounded-xl bg-cream-100/50 border border-cream-200/70 p-4">
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="text-xs font-semibold uppercase tracking-wider text-sage-700">{label}</div>
-        <button
-          type="button"
-          onClick={() => onRegenerate(dayIndex, slot)}
-          disabled={regenerating !== null}
-          className="h-7 w-7 inline-flex items-center justify-center rounded-full text-charcoal-700/50 hover:text-sage-700 hover:bg-sage-50 transition disabled:opacity-40"
-          aria-label="Regenerate meal"
-        >
-          {isRegen ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-        </button>
-      </div>
-      <div className="font-medium text-charcoal-900 text-sm mb-1">{recipe.title}</div>
-      <p className="text-xs text-charcoal-700 leading-relaxed line-clamp-2 mb-2">{recipe.description}</p>
-      <div className="flex items-center gap-3 text-xs muted">
-        <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{recipe.time_minutes}m</span>
-        <span className="inline-flex items-center gap-1"><Utensils className="h-3 w-3" />{recipe.servings}</span>
-        {recipe.nutrition?.calories != null && <span>{recipe.nutrition.calories} kcal</span>}
-      </div>
-    </div>
+    <>
+      <button
+        type="button"
+        onClick={() => setShowModal(true)}
+        className="w-full text-left rounded-xl bg-cream-100/50 border border-cream-200/70 p-4 hover:bg-cream-100/80 hover:border-cream-300 transition group"
+      >
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="text-xs font-semibold uppercase tracking-wider text-sage-700">{label}</div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onRegenerate(dayIndex, slot); }}
+              disabled={regenerating !== null}
+              className="h-7 w-7 inline-flex items-center justify-center rounded-full text-charcoal-700/50 hover:text-sage-700 hover:bg-sage-50 transition disabled:opacity-40"
+              aria-label="Regenerate meal"
+            >
+              {isRegen ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+            </button>
+          </div>
+        </div>
+        <div className="font-medium text-charcoal-900 text-sm mb-1 group-hover:text-sage-700 transition">{recipe.title}</div>
+        <p className="text-xs text-charcoal-700 leading-relaxed line-clamp-2 mb-2">{recipe.description}</p>
+        <div className="flex items-center gap-3 text-xs muted">
+          <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{recipe.time_minutes}m</span>
+          <span className="inline-flex items-center gap-1"><Utensils className="h-3 w-3" />{recipe.servings}</span>
+          {recipe.nutrition?.calories != null && <span>{recipe.nutrition.calories} kcal</span>}
+        </div>
+      </button>
+
+      {showModal && (
+        <RecipeDetailModal
+          recipe={recipe}
+          pantry={pantry}
+          onClose={() => setShowModal(false)}
+          onRegenerate={() => { setShowModal(false); onRegenerate(dayIndex, slot); }}
+          regenerating={isRegen}
+          mealSlot={label}
+        />
+      )}
+    </>
   );
 }
