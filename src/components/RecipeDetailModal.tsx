@@ -6,12 +6,12 @@ import { RecipeImage } from "./RecipeImage";
 import { NutritionChart } from "./NutritionChart";
 import {
   Bookmark, Check, Clock, Flame, Leaf, Loader2, X, Utensils, Users, RefreshCw,
-  ShoppingCart, Plus, Minus, AlertCircle,
+  ShoppingCart, Plus, AlertCircle,
 } from "lucide-react";
 
 interface Props {
-  recipe: Recipe;
-  pantry: PantryItem[];
+  recipe: Recipe | null | undefined;
+  pantry: PantryItem[] | null | undefined;
   onClose: () => void;
   onRegenerate?: () => void;
   regenerating?: boolean;
@@ -25,10 +25,29 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
   const [shoppingList, setShoppingList] = useState<string[]>([]);
   const [addedToShopping, setAddedToShopping] = useState(false);
 
+  // Guard: If no recipe, show error state
+  if (!recipe) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-900/50 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+        <div
+          className="bg-cream-50 rounded-2xl shadow-2xl w-full max-w-md p-6 text-center animate-pop"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <AlertCircle className="h-12 w-12 text-clay-500 mx-auto mb-4" />
+          <h2 className="font-serif text-xl text-charcoal-900 mb-2">{t("recipeUnavailable")}</h2>
+          <p className="text-charcoal-700 text-sm mb-4">{t("recipeUnavailableDesc")}</p>
+          <button type="button" onClick={onClose} className="btn-primary">
+            {t("close")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      await saveRecipe(recipe);
+      await saveRecipe(safeRecipe);
       setSaved(true);
     } catch {
       // Silently fail for now
@@ -37,9 +56,22 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
     }
   };
 
+  // Safe defaults for all recipe fields
+  const safeRecipe = {
+    title: recipe?.title ?? "Untitled Recipe",
+    description: recipe?.description ?? "",
+    time_minutes: recipe?.time_minutes ?? 30,
+    servings: recipe?.servings ?? 1,
+    ingredients: Array.isArray(recipe?.ingredients) ? recipe.ingredients : [],
+    steps: Array.isArray(recipe?.steps) ? recipe.steps : [],
+    tags: Array.isArray(recipe?.tags) ? recipe.tags : [],
+    nutrition: recipe?.nutrition ?? undefined,
+  };
+
   // Check which ingredients are available in pantry
-  const pantryNames = new Set(pantry.map((p) => p.name.toLowerCase()));
-  const ingredientStatus = recipe.ingredients.map((ing) => {
+  const safePantry = Array.isArray(pantry) ? pantry : [];
+  const pantryNames = new Set(safePantry.map((p) => p.name.toLowerCase()));
+  const ingredientStatus = safeRecipe.ingredients.map((ing) => {
     const ingLower = ing.toLowerCase();
     const isAvailable = Array.from(pantryNames).some((p) => ingLower.includes(p) || p.includes(ingLower.split(" ")[0] || ""));
     return { ingredient: ing, available: isAvailable };
@@ -63,14 +95,14 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
 
   // Estimate difficulty based on steps and time
   const getDifficulty = () => {
-    if (recipe.steps.length <= 5 && recipe.time_minutes <= 20) return t("difficultyEasy");
-    if (recipe.steps.length <= 10 && recipe.time_minutes <= 45) return t("difficultyMedium");
+    if (safeRecipe.steps.length <= 5 && safeRecipe.time_minutes <= 20) return t("difficultyEasy");
+    if (safeRecipe.steps.length <= 10 && safeRecipe.time_minutes <= 45) return t("difficultyMedium");
     return t("difficultyHard");
   };
 
   // Estimate prep vs cook time (split total roughly 40/60)
-  const prepTime = Math.round(recipe.time_minutes * 0.4);
-  const cookTime = Math.round(recipe.time_minutes * 0.6);
+  const prepTime = Math.round(safeRecipe.time_minutes * 0.4);
+  const cookTime = Math.round(safeRecipe.time_minutes * 0.6);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-900/50 backdrop-blur-sm animate-fade-in" onClick={onClose}>
@@ -81,7 +113,7 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
         {/* Header */}
         <div className="relative shrink-0">
           <div className="p-4 sm:p-6 pb-4">
-            <RecipeImage title={recipe.title} description={recipe.description} />
+            <RecipeImage title={safeRecipe.title} description={safeRecipe.description} />
           </div>
           <button
             type="button"
@@ -101,17 +133,17 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 pt-0">
           <div className="mb-4">
-            <h2 className="font-serif text-2xl sm:text-3xl text-charcoal-900">{recipe.title}</h2>
-            {recipe.tags?.length > 0 && (
+            <h2 className="font-serif text-2xl sm:text-3xl text-charcoal-900">{safeRecipe.title}</h2>
+            {safeRecipe.tags?.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {recipe.tags.map((tag, i) => (
+                {safeRecipe.tags.map((tag, i) => (
                   <span key={i} className="inline-flex items-center rounded-full bg-sage-100 text-sage-800 text-xs font-medium px-2.5 py-1">{tag}</span>
                 ))}
               </div>
             )}
           </div>
 
-          <p className="text-charcoal-700 leading-relaxed mb-5">{recipe.description}</p>
+          <p className="text-charcoal-700 leading-relaxed mb-5">{safeRecipe.description}</p>
 
           {/* Time and servings grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
@@ -125,11 +157,11 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
             </div>
             <div className="rounded-xl bg-cream-100/70 border border-cream-200 px-3 py-2.5 text-center">
               <div className="text-xs text-charcoal-700/70 mb-0.5">{t("totalTime")}</div>
-              <div className="font-semibold text-charcoal-900">{recipe.time_minutes} {t("min")}</div>
+              <div className="font-semibold text-charcoal-900">{safeRecipe.time_minutes} {t("min")}</div>
             </div>
             <div className="rounded-xl bg-cream-100/70 border border-cream-200 px-3 py-2.5 text-center">
               <div className="text-xs text-charcoal-700/70 mb-0.5">{t("servings")}</div>
-              <div className="font-semibold text-charcoal-900">{recipe.servings}</div>
+              <div className="font-semibold text-charcoal-900">{safeRecipe.servings}</div>
             </div>
           </div>
 
@@ -141,7 +173,7 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
             </div>
             <div className="flex items-center gap-2 text-sm text-charcoal-700">
               <Users className="h-4 w-4 text-sage-600" />
-              <span>{t("serves")} <span className="font-medium text-charcoal-900">{recipe.servings}</span></span>
+              <span>{t("serves")} <span className="font-medium text-charcoal-900">{safeRecipe.servings}</span></span>
             </div>
           </div>
 
@@ -152,12 +184,12 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
                 <Leaf className="h-4 w-4" />
                 {t("pantryStatus")}
               </div>
-              <span className="text-xs text-sage-700">{availableCount}/{recipe.ingredients.length} {t("available")}</span>
+              <span className="text-xs text-sage-700">{availableCount}/{safeRecipe.ingredients.length} {t("available")}</span>
             </div>
             <div className="h-2 rounded-full bg-sage-200 overflow-hidden">
               <div
                 className="h-full bg-sage-500 rounded-full transition-all"
-                style={{ width: `${(availableCount / recipe.ingredients.length) * 100}%` }}
+                style={{ width: `${safeRecipe.ingredients.length > 0 ? (availableCount / safeRecipe.ingredients.length) * 100 : 0}%` }}
               />
             </div>
             {missingIngredients.length > 0 && (
@@ -181,37 +213,41 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
               <Utensils className="h-5 w-5 text-sage-600" />
               {t("ingredients")}
             </h3>
-            <ul className="space-y-2">
-              {ingredientStatus.map((item, i) => (
-                <li
-                  key={i}
-                  className={`flex items-start gap-3 p-2 rounded-lg transition cursor-pointer ${
-                    shoppingList.includes(item.ingredient)
-                      ? "bg-sage-100 border border-sage-200"
-                      : item.available
-                      ? "bg-cream-50"
-                      : "bg-charcoal-900/5 hover:bg-charcoal-900/10"
-                  }`}
-                  onClick={() => !item.available && toggleShoppingItem(item.ingredient)}
-                >
-                  {!item.available && !shoppingList.includes(item.ingredient) && (
-                    <Plus className="h-4 w-4 text-charcoal-700/50 mt-0.5 shrink-0" />
-                  )}
-                  {!item.available && shoppingList.includes(item.ingredient) && (
-                    <Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" />
-                  )}
-                  {item.available && (
-                    <Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" />
-                  )}
-                  <span className={`text-sm ${item.available ? "text-charcoal-700" : "text-charcoal-900"}`}>
-                    {item.ingredient}
-                  </span>
-                  {item.available && (
-                    <span className="text-xs text-sage-600 ml-auto">{t("inPantry")}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
+            {safeRecipe.ingredients.length > 0 ? (
+              <ul className="space-y-2">
+                {ingredientStatus.map((item, i) => (
+                  <li
+                    key={i}
+                    className={`flex items-start gap-3 p-2 rounded-lg transition cursor-pointer ${
+                      shoppingList.includes(item.ingredient)
+                        ? "bg-sage-100 border border-sage-200"
+                        : item.available
+                        ? "bg-cream-50"
+                        : "bg-charcoal-900/5 hover:bg-charcoal-900/10"
+                    }`}
+                    onClick={() => !item.available && toggleShoppingItem(item.ingredient)}
+                  >
+                    {!item.available && !shoppingList.includes(item.ingredient) && (
+                      <Plus className="h-4 w-4 text-charcoal-700/50 mt-0.5 shrink-0" />
+                    )}
+                    {!item.available && shoppingList.includes(item.ingredient) && (
+                      <Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" />
+                    )}
+                    {item.available && (
+                      <Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" />
+                    )}
+                    <span className={`text-sm ${item.available ? "text-charcoal-700" : "text-charcoal-900"}`}>
+                      {item.ingredient}
+                    </span>
+                    {item.available && (
+                      <span className="text-xs text-sage-600 ml-auto">{t("inPantry")}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-charcoal-700/70 italic">{t("noIngredients")}</p>
+            )}
           </div>
 
           {/* Steps */}
@@ -220,22 +256,26 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
               <Clock className="h-5 w-5 text-sage-600" />
               {t("instructions")}
             </h3>
-            <ol className="space-y-4">
-              {recipe.steps.map((step, i) => (
-                <li key={i} className="flex gap-4">
-                  <span className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-sage-100 text-sage-700 text-sm font-semibold shrink-0">
-                    {i + 1}
-                  </span>
-                  <span className="text-charcoal-700 leading-relaxed pt-0.5">{step}</span>
-                </li>
-              ))}
-            </ol>
+            {safeRecipe.steps.length > 0 ? (
+              <ol className="space-y-4">
+                {safeRecipe.steps.map((step, i) => (
+                  <li key={i} className="flex gap-4">
+                    <span className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-sage-100 text-sage-700 text-sm font-semibold shrink-0">
+                      {i + 1}
+                    </span>
+                    <span className="text-charcoal-700 leading-relaxed pt-0.5">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-sm text-charcoal-700/70 italic">{t("noInstructions")}</p>
+            )}
           </div>
 
           {/* Nutrition */}
-          {recipe.nutrition && (
+          {safeRecipe.nutrition && (
             <div className="mb-6">
-              <NutritionChart nutrition={recipe.nutrition} servings={recipe.servings} />
+              <NutritionChart nutrition={safeRecipe.nutrition} servings={safeRecipe.servings} />
             </div>
           )}
 
