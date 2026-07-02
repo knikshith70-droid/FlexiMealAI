@@ -5,6 +5,7 @@ import type { NutritionHistoryEntry } from "../lib/supabase";
 import {
   History, Clock, Utensils, Loader2, AlertCircle, ChevronDown, ChevronUp, Flame,
 } from "lucide-react";
+import { RecipeImage } from "../components/RecipeImage";
 
 export function RecentRecipesPage() {
   const { t } = useI18n();
@@ -76,6 +77,9 @@ export function RecentRecipesPage() {
 
               {open && recipe && (
                 <div className="px-5 pb-5 border-t border-cream-200 pt-4 animate-fade-up">
+                  <div className="mb-4">
+                    <RecipeImage title={recipe.title} description={recipe.description} />
+                  </div>
                   <p className="text-sm text-charcoal-700 mb-4 leading-relaxed">{recipe.description}</p>
                   {recipe.tags?.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mb-4">

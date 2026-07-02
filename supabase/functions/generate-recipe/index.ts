@@ -222,7 +222,7 @@ ${pantryNames.length ? pantryNames.join(", ") : "(pantry is empty — suggest ve
 ${useSoonItems.length ? `USE-SOON ITEMS (at least one recipe MUST feature one of these prominently — they are near spoilage): ${useSoonItems.join(", ")}\n` : ""}${learningLine ? `${learningLine}\n\n` : ""}ALLOWED ADDITIONS (at most a few, only if needed): cooking oil, salt, black pepper, water, and one or two common dried spices (e.g. cumin, oregano, paprika). Do NOT add any other ingredient that is not in the pantry list.
 
 OUTPUT REQUIREMENTS:
-1. Each ingredient list must be dominated by pantry items. List each ingredient with a quantity.
+1. Each ingredient list must be dominated by pantry items. List each ingredient with a SPECIFIC QUANTITY (e.g. "2 medium tomatoes", "200g paneer", "1 cup rice", "3 cloves garlic", "2 tbsp olive oil"). NEVER list an ingredient without a quantity.
 2. Steps must be concrete and cookable with the listed ingredients only.
 3. Match the cook capacity and meal type realistically.
 4. Target the servings count above.

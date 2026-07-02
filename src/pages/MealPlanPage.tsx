@@ -312,10 +312,10 @@ export function MealPlanPage({ profile }: Props) {
                 <span className="text-xs muted ml-1">{day.date}</span>
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
-                <MealSlot day={day} slot="breakfast" label={t("breakfastLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} />
-                <MealSlot day={day} slot="lunch" label={t("lunchLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} />
-                <MealSlot day={day} slot="dinner" label={t("dinnerLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} />
-                <MealSlot day={day} slot="snacks" label={t("snacksLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} />
+                <MealSlot day={day} slot="breakfast" label={t("breakfastLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} profile={profile} lang={lang} />
+                <MealSlot day={day} slot="lunch" label={t("lunchLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} profile={profile} lang={lang} />
+                <MealSlot day={day} slot="dinner" label={t("dinnerLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} profile={profile} lang={lang} />
+                <MealSlot day={day} slot="snacks" label={t("snacksLabel")} regenerating={regenerating} dayIndex={di} onRegenerate={regenerateMeal} pantry={pantry} profile={profile} lang={lang} />
               </div>
             </section>
           ))}
@@ -342,7 +342,7 @@ function OptionChip({ value, current, set, label }: { value: string; current: st
 }
 
 function MealSlot({
-  day, slot, label, regenerating, dayIndex, onRegenerate, pantry,
+  day, slot, label, regenerating, dayIndex, onRegenerate, pantry, profile, lang,
 }: {
   day: MealPlanDay;
   slot: "breakfast" | "lunch" | "dinner" | "snacks";
@@ -351,6 +351,8 @@ function MealSlot({
   dayIndex: number;
   onRegenerate: (dayIndex: number, slot: string) => void;
   pantry: PantryItem[];
+  profile: Profile;
+  lang: string;
 }) {
   const { t } = useI18n();
   const [showModal, setShowModal] = useState(false);
@@ -423,6 +425,9 @@ function MealSlot({
           onRegenerate={() => { setShowModal(false); onRegenerate(dayIndex, slot); }}
           regenerating={isRegen}
           mealSlot={label}
+          profile={profile}
+          flex={{ stock_level: "average", cook_capacity: "standard", meal_type: slot, comfort_score: 50 }}
+          language={lang}
         />
       )}
     </>

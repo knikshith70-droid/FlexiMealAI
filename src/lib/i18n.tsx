@@ -235,6 +235,15 @@ const en: Dict = {
   loading: "Loading…",
   cancel: "Cancel",
   remove: "Remove",
+  // Recipe image
+  recipeImage: "Recipe photo",
+  loadingImage: "Finding a photo…",
+  // Editable ingredients
+  editQuantity: "Edit quantity",
+  quantity: "Qty",
+  // Meal plan detail
+  regenerateThisMeal: "Regenerate this meal",
+  regeneratingMeal: "Regenerating…",
 };
 
 const te: Dict = {
@@ -447,6 +456,12 @@ const te: Dict = {
   loading: "లోడ్ అవుతోంది…",
   cancel: "రద్దు",
   remove: "తొలగించు",
+  recipeImage: "రెసిపీ ఫోటో",
+  loadingImage: "ఫోటో వెతుకుతోంది…",
+  editQuantity: "పరిమాణం మార్చు",
+  quantity: "పరిమాణం",
+  regenerateThisMeal: "ఈ భోజనం మళ్లీ సృష్టించు",
+  regeneratingMeal: "మళ్లీ సృష్టిస్తోంది…",
 };
 
 const hi: Dict = {
@@ -659,6 +674,12 @@ const hi: Dict = {
   loading: "लोड हो रहा है…",
   cancel: "रद्द करें",
   remove: "हटाएं",
+  recipeImage: "रेसिपी फोटो",
+  loadingImage: "फोटो ढूंढ रहे हैं…",
+  editQuantity: "मात्रा बदलें",
+  quantity: "मात्रा",
+  regenerateThisMeal: "यह भोजन फिर से बनाएं",
+  regeneratingMeal: "फिर से बन रहा है…",
 };
 
 const DICTS: Record<Lang, Dict> = { en, te, hi };

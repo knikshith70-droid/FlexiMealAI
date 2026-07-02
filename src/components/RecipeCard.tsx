@@ -4,10 +4,9 @@ import { saveRecipe } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { RecipeImage } from "./RecipeImage";
 import { NutritionChart } from "./NutritionChart";
-import { RecipeDetailModal } from "./RecipeDetailModal";
 import {
   Bookmark, Check, Clock, Flame, Leaf, Loader2, Microwave, Pencil,
-  Soup, Utensils, Wind, AlertCircle, Eye,
+  Soup, Utensils, Wind, AlertCircle,
 } from "lucide-react";
 
 export interface RecipeCardProps {
@@ -21,6 +20,15 @@ export interface RecipeCardProps {
   pantry: PantryItem[];
 }
 
+/** Parse an ingredient string into { name, quantity } parts. */
+function parseIngredient(ing: string): { quantity: string; name: string } {
+  const match = ing.match(/^(\d+(?:[./]\d+)?\s*(?:cups?|cup|tbsp|tsp|oz|g|kg|ml|l|lbs?|lb|cloves?|cloves|slices?|pieces?|medium|small|large|bunch|handful|pinch|dash|cans?|jars?|packs?|packets?|sticks?)?\b)\s*(.*)$/i);
+  if (match) {
+    return { quantity: match[1].trim(), name: match[2].trim() || ing };
+  }
+  return { quantity: "", name: ing };
+}
+
 export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdjust, profile, index, pantry }: RecipeCardProps) {
   const { t } = useI18n();
   const [saved, setSaved] = useState(false);
@@ -28,13 +36,13 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
   const [saveError, setSaveError] = useState<string | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [customText, setCustomText] = useState("");
-  const [showModal, setShowModal] = useState(false);
+  const [ingredients, setIngredients] = useState<string[]>(recipe.ingredients);
 
   const handleSave = async () => {
     setSaving(true);
     setSaveError(null);
     try {
-      await saveRecipe(recipe);
+      await saveRecipe({ ...recipe, ingredients });
       setSaved(true);
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : "Could not save recipe.");
@@ -55,9 +63,13 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
     { label: t("stovetopShortcut"), instruction: "Give me a faster stovetop-only version of this recipe — fewer steps, less time, same core flavors.", icon: <Microwave className="h-4 w-4" /> },
   ];
 
+  const updateIngredient = (i: number, value: string) => {
+    setIngredients((prev) => prev.map((ing, idx) => idx === i ? value : ing));
+  };
+
   return (
     <div className="card p-0 overflow-hidden animate-pop">
-      {/* AI-generated recipe image */}
+      {/* Food photo */}
       <div className="p-4 sm:p-5 pb-0">
         <RecipeImage title={recipe.title} description={recipe.description} />
       </div>
@@ -79,16 +91,8 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
               </div>
             )}
           </div>
-          {/* View + Save buttons */}
+          {/* Save button */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowModal(true)}
-              className="btn-primary"
-            >
-              <Eye className="h-4 w-4" />
-              {t("viewRecipe")}
-            </button>
             <button
               type="button"
               onClick={handleSave}
@@ -130,12 +134,28 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
           <div>
             <h3 className="font-serif text-lg mb-3">{t("ingredients")}</h3>
             <ul className="space-y-2">
-              {recipe.ingredients.map((ing, i) => {
+              {ingredients.map((ing, i) => {
                 const isUseSoon = Array.from(useSoonNames).some((n) => ing.toLowerCase().includes(n.toLowerCase()));
+                const { quantity, name } = parseIngredient(ing);
                 return (
                   <li key={i} className="flex items-start gap-2.5 text-sm text-charcoal-700">
                     <span className={`mt-1.5 h-1.5 w-1.5 rounded-full shrink-0 ${isUseSoon ? "bg-clay-500" : "bg-sage-400"}`} />
-                    <span className={isUseSoon ? "text-charcoal-900 font-medium" : ""}>{ing}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <input
+                          type="text"
+                          value={quantity}
+                          onChange={(e) => {
+                            const newName = parseIngredient(ing).name;
+                            updateIngredient(i, e.target.value ? `${e.target.value} ${newName}` : newName);
+                          }}
+                          placeholder="—"
+                          aria-label={t("editQuantity")}
+                          className="w-20 rounded-md border border-cream-300 bg-cream-50/50 px-2 py-0.5 text-xs text-charcoal-900 focus:outline-none focus:border-sage-400 focus:bg-cream-50 transition"
+                        />
+                        <span className={isUseSoon ? "text-charcoal-900 font-medium" : ""}>{name}</span>
+                      </div>
+                    </div>
                   </li>
                 );
               })}
@@ -224,14 +244,6 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
           )}
         </div>
       </div>
-
-      {showModal && (
-        <RecipeDetailModal
-          recipe={recipe}
-          pantry={pantry}
-          onClose={() => setShowModal(false)}
-        />
-      )}
     </div>
   );
 }

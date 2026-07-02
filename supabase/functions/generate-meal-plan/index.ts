@@ -158,7 +158,7 @@ ALLOWED ADDITIONS (at most a few, only if needed): cooking oil, salt, black pepp
 OUTPUT REQUIREMENTS:
 1. Return a "days" array with exactly ${days} day object${days > 1 ? "s" : ""}.
 2. Each day object has: "date" (ISO date string starting tomorrow), "breakfast", "lunch", "dinner", "snacks" — each a full recipe object.
-3. Each recipe has: title, description, time_minutes, servings, ingredients (with quantities), steps, tags, nutrition (calories, protein_g, carbs_g, fat_g, fiber_g).
+3. Each recipe has: title, description, time_minutes, servings, ingredients (ALWAYS with specific quantities like "200g rice", "2 medium onions", "1 cup lentils" — never list an ingredient without a quantity), steps, tags, nutrition (calories, protein_g, carbs_g, fat_g, fiber_g).
 4. No repeated dishes across the whole plan.
 
 Respond with STRICT JSON (no markdown, no commentary):

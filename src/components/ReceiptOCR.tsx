@@ -10,6 +10,7 @@ interface Props {
 interface ParsedItem {
   id: string;
   text: string;
+  quantity: string;
   selected: boolean;
 }
 
@@ -107,6 +108,23 @@ function looksLikeLineItem(line: string): boolean {
   return true;
 }
 
+function extractQuantity(line: string): string {
+  // Look for patterns like "500g", "2kg", "1.5L", "250ml", "3x", "2 pcs", "1 bunch"
+  const patterns = [
+    /\b(\d+(?:[.,]\d+)?)\s*(kg|g|gm|gr|gram|grams|l|ltr|ml|oz|lbs?|lb|pcs?|pieces?|cloves?|cups?|tbsp|tsp|bunch|handful|packs?|packets?|cans?|jars?|slices?|medium|small|large)\b/i,
+    /\b(\d+)\s*[xX]\s*/,
+  ];
+  for (const re of patterns) {
+    const m = line.match(re);
+    if (m) {
+      const qty = m[0].trim();
+      // Normalize common abbreviations
+      return qty.replace(/\bgr\b/i, "g").replace(/\bgrams?\b/i, "g").replace(/\bltr\b/i, "l").replace(/\bpieces?\b/i, "pcs").replace(/\blbs?\b/i, "lb");
+    }
+  }
+  return "";
+}
+
 function cleanItemName(line: string): string {
   let s = line.trim();
   // remove leading quantities like "2x " or "3 "
@@ -115,6 +133,9 @@ function cleanItemName(line: string): string {
   s = s.replace(/[\d.,$£€¥]+\s*[a-zA-Z]?\s*$/i, "");
   // remove trailing unit codes like "EA", "PK"
   s = s.replace(/\b(EA|PK|BTL|BOX|BAG|CTN|DOZ|LB|KG|GM|ML|OZ)\b\.?$/i, "");
+  // remove embedded quantity patterns like "500g", "2kg", "1.5L"
+  s = s.replace(/\s+\d+(?:[.,]\d+)?\s*(kg|g|gm|gr|gram|grams|l|ltr|ml|oz|lbs?|lb|pcs?|pieces?|cloves?|cups?|tbsp|tsp|bunch|handful|packs?|packets?|cans?|jars?|slices?|medium|small|large)\b/gi, "");
+  s = s.replace(/\s+\d+\s*[xX]\s*/g, "");
   // collapse whitespace
   s = s.replace(/\s+/g, " ").trim();
   // title-case
@@ -184,7 +205,8 @@ export function ReceiptOCR({ onConfirm }: Props) {
         const key = name.toLowerCase();
         if (seen.has(key)) continue;
         seen.add(key);
-        parsed.push({ id: crypto.randomUUID(), text: name, selected: true });
+        const quantity = extractQuantity(line);
+        parsed.push({ id: crypto.randomUUID(), text: name, quantity, selected: true });
       }
 
       if (parsed.length === 0) {
@@ -218,6 +240,10 @@ export function ReceiptOCR({ onConfirm }: Props) {
     setItems((prev) => prev.map((it) => it.id === id ? { ...it, text } : it));
   };
 
+  const editQuantity = (id: string, quantity: string) => {
+    setItems((prev) => prev.map((it) => it.id === id ? { ...it, quantity } : it));
+  };
+
   const confirm = async () => {
     const selected = items.filter((it) => it.selected && it.text.trim());
     if (selected.length === 0) {
@@ -237,7 +263,12 @@ export function ReceiptOCR({ onConfirm }: Props) {
       } else {
         loggedAt = new Date().toISOString();
       }
-      await onConfirm(selected.map((it) => it.text.trim()), loggedAt);
+      // Include quantity in the name so it carries through to AI recipe suggestions
+      const namesWithQty = selected.map((it) => {
+        const qty = it.quantity.trim();
+        return qty ? `${it.text.trim()} (${qty})` : it.text.trim();
+      });
+      await onConfirm(namesWithQty, loggedAt);
       reset();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not add items.");
@@ -339,6 +370,13 @@ export function ReceiptOCR({ onConfirm }: Props) {
               value={it.text}
               onChange={(e) => editItem(it.id, e.target.value)}
               className="flex-1 min-w-0 bg-transparent border-none focus:outline-none text-sm text-charcoal-900"
+            />
+            <input
+              value={it.quantity}
+              onChange={(e) => editQuantity(it.id, e.target.value)}
+              placeholder="qty"
+              aria-label="Quantity"
+              className="w-16 shrink-0 rounded-md border border-cream-300 bg-cream-50/50 px-1.5 py-0.5 text-xs text-charcoal-900 focus:outline-none focus:border-sage-400 focus:bg-cream-50 transition"
             />
             <button
               type="button"

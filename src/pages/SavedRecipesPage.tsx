@@ -3,6 +3,7 @@ import { fetchSavedRecipes, deleteSavedRecipe } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import type { SavedRecipe } from "../lib/supabase";
 import { Bookmark, Clock, Utensils, Trash2, Loader2, AlertCircle, ChevronDown, ChevronUp, Leaf } from "lucide-react";
+import { RecipeImage } from "../components/RecipeImage";
 
 export function SavedRecipesPage() {
   const { t } = useI18n();
@@ -92,6 +93,9 @@ export function SavedRecipesPage() {
 
               {open && (
                 <div className="px-5 pb-5 border-t border-cream-200 pt-4 animate-fade-up">
+                  <div className="mb-4">
+                    <RecipeImage title={recipe.title} description={recipe.description} />
+                  </div>
                   <p className="text-sm text-charcoal-700 mb-4 leading-relaxed">{recipe.description}</p>
                   {recipe.tags?.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mb-4">

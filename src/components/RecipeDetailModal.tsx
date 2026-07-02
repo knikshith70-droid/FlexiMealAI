@@ -1,12 +1,12 @@
 import { useState } from "react";
-import type { PantryItem, Recipe } from "../lib/supabase";
-import { saveRecipe } from "../lib/api";
+import type { PantryItem, Profile, Recipe } from "../lib/supabase";
+import { saveRecipe, adjustRecipe } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { RecipeImage } from "./RecipeImage";
 import { NutritionChart } from "./NutritionChart";
 import {
   Bookmark, Check, Clock, Flame, Leaf, Loader2, X, Utensils, Users, RefreshCw,
-  ShoppingCart, Plus, AlertCircle,
+  ShoppingCart, Plus, AlertCircle, Microwave, Pencil, Soup, Wind,
 } from "lucide-react";
 
 interface Props {
@@ -16,16 +16,34 @@ interface Props {
   onRegenerate?: () => void;
   regenerating?: boolean;
   mealSlot?: string;
+  profile?: Profile;
+  flex?: { stock_level: string; cook_capacity: string; meal_type: string; comfort_score: number };
+  language?: string;
 }
 
-export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regenerating, mealSlot }: Props) {
+/** Parse an ingredient string into { name, quantity } parts. */
+function parseIngredient(ing: string): { quantity: string; name: string } {
+  const match = ing.match(/^(\d+(?:[./]\d+)?\s*(?:cups?|cup|tbsp|tsp|oz|g|kg|ml|l|lbs?|lb|cloves?|cloves|slices?|pieces?|medium|small|large|bunch|handful|pinch|dash|cans?|jars?|packs?|packets?|sticks?)?\b)\s*(.*)$/i);
+  if (match) {
+    return { quantity: match[1].trim(), name: match[2].trim() || ing };
+  }
+  return { quantity: "", name: ing };
+}
+
+export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regenerating, mealSlot, profile, flex, language }: Props) {
   const { t } = useI18n();
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [shoppingList, setShoppingList] = useState<string[]>([]);
   const [addedToShopping, setAddedToShopping] = useState(false);
+  const [ingredients, setIngredients] = useState<string[]>(recipe?.ingredients ?? []);
+  const [adjusting, setAdjusting] = useState<string | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customText, setCustomText] = useState("");
+  const [adjustedRecipe, setAdjustedRecipe] = useState<Recipe | null>(null);
 
-  // Guard: If no recipe, show error state
+  const activeRecipe = adjustedRecipe ?? recipe;
+
   if (!recipe) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-900/50 backdrop-blur-sm animate-fade-in" onClick={onClose}>
@@ -47,7 +65,7 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
   const handleSave = async () => {
     setSaving(true);
     try {
-      await saveRecipe(safeRecipe);
+      await saveRecipe({ ...safeRecipe, ingredients });
       setSaved(true);
     } catch {
       // Silently fail for now
@@ -56,19 +74,17 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
     }
   };
 
-  // Safe defaults for all recipe fields
   const safeRecipe = {
-    title: recipe?.title ?? "Untitled Recipe",
-    description: recipe?.description ?? "",
-    time_minutes: recipe?.time_minutes ?? 30,
-    servings: recipe?.servings ?? 1,
-    ingredients: Array.isArray(recipe?.ingredients) ? recipe.ingredients : [],
-    steps: Array.isArray(recipe?.steps) ? recipe.steps : [],
-    tags: Array.isArray(recipe?.tags) ? recipe.tags : [],
-    nutrition: recipe?.nutrition ?? undefined,
+    title: activeRecipe?.title ?? "Untitled Recipe",
+    description: activeRecipe?.description ?? "",
+    time_minutes: activeRecipe?.time_minutes ?? 30,
+    servings: activeRecipe?.servings ?? 1,
+    ingredients: Array.isArray(activeRecipe?.ingredients) ? activeRecipe.ingredients : [],
+    steps: Array.isArray(activeRecipe?.steps) ? activeRecipe.steps : [],
+    tags: Array.isArray(activeRecipe?.tags) ? activeRecipe.tags : [],
+    nutrition: activeRecipe?.nutrition ?? undefined,
   };
 
-  // Check which ingredients are available in pantry
   const safePantry = Array.isArray(pantry) ? pantry : [];
   const pantryNames = new Set(safePantry.map((p) => p.name.toLowerCase()));
   const ingredientStatus = safeRecipe.ingredients.map((ing) => {
@@ -89,20 +105,55 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
   const addAllToShoppingList = () => {
     setShoppingList(missingIngredients);
     setAddedToShopping(true);
-    // In a real app, this would persist to a shopping_list table
     setTimeout(() => setAddedToShopping(false), 2000);
   };
 
-  // Estimate difficulty based on steps and time
   const getDifficulty = () => {
     if (safeRecipe.steps.length <= 5 && safeRecipe.time_minutes <= 20) return t("difficultyEasy");
     if (safeRecipe.steps.length <= 10 && safeRecipe.time_minutes <= 45) return t("difficultyMedium");
     return t("difficultyHard");
   };
 
-  // Estimate prep vs cook time (split total roughly 40/60)
   const prepTime = Math.round(safeRecipe.time_minutes * 0.4);
   const cookTime = Math.round(safeRecipe.time_minutes * 0.6);
+
+  const updateIngredient = (i: number, value: string) => {
+    setIngredients((prev) => prev.map((ing, idx) => idx === i ? value : ing));
+  };
+
+  const handleAdjust = async (label: string, instruction: string) => {
+    if (!profile || !flex) return;
+    setAdjusting(label);
+    try {
+      const res = await adjustRecipe({
+        profile,
+        pantry: safePantry,
+        flex,
+        tier: "standard",
+        language: language ?? "en",
+        adjustment: instruction,
+        previousRecipe: safeRecipe,
+      });
+      if (res.recipes[0]) {
+        setAdjustedRecipe(res.recipes[0]);
+        setIngredients(res.recipes[0].ingredients);
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setAdjusting(null);
+    }
+  };
+
+  const ADJUSTMENTS = [
+    { label: t("makeVegetarian"), instruction: "Make this recipe fully vegetarian (no meat, poultry, or fish). Keep the flavor profile and overall structure similar.", icon: <Leaf className="h-4 w-4" /> },
+    { label: t("makeMilder"), instruction: "Make this recipe noticeably milder — reduce chili/heat and strong spices while keeping the dish recognizable.", icon: <Leaf className="h-4 w-4" /> },
+    { label: t("makeSpicier"), instruction: "Make this recipe noticeably spicier — add heat via chili, hot sauce, or spices, while keeping the dish recognizable.", icon: <Flame className="h-4 w-4" /> },
+    { label: t("turnIntoSoup"), instruction: "Reimagine this dish as a soup — keep the core flavors but adapt it into a comforting bowl with broth.", icon: <Soup className="h-4 w-4" /> },
+    { label: t("turnIntoSalad"), instruction: "Reimagine this dish as a salad — keep the core flavors but make it a fresh, leaf- or grain-based salad.", icon: <Leaf className="h-4 w-4" /> },
+    { label: t("airFryer"), instruction: "Adapt this recipe for an air-fryer where it makes sense — adjust technique, time, and temperature accordingly.", icon: <Wind className="h-4 w-4" /> },
+    { label: t("stovetopShortcut"), instruction: "Give me a faster stovetop-only version of this recipe — fewer steps, less time, same core flavors.", icon: <Microwave className="h-4 w-4" /> },
+  ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-900/50 backdrop-blur-sm animate-fade-in" onClick={onClose}>
@@ -207,7 +258,7 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
             )}
           </div>
 
-          {/* Ingredients */}
+          {/* Ingredients with editable quantities */}
           <div className="mb-6">
             <h3 className="font-serif text-lg mb-3 flex items-center gap-2">
               <Utensils className="h-5 w-5 text-sage-600" />
@@ -215,35 +266,50 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
             </h3>
             {safeRecipe.ingredients.length > 0 ? (
               <ul className="space-y-2">
-                {ingredientStatus.map((item, i) => (
-                  <li
-                    key={i}
-                    className={`flex items-start gap-3 p-2 rounded-lg transition cursor-pointer ${
-                      shoppingList.includes(item.ingredient)
-                        ? "bg-sage-100 border border-sage-200"
-                        : item.available
-                        ? "bg-cream-50"
-                        : "bg-charcoal-900/5 hover:bg-charcoal-900/10"
-                    }`}
-                    onClick={() => !item.available && toggleShoppingItem(item.ingredient)}
-                  >
-                    {!item.available && !shoppingList.includes(item.ingredient) && (
-                      <Plus className="h-4 w-4 text-charcoal-700/50 mt-0.5 shrink-0" />
-                    )}
-                    {!item.available && shoppingList.includes(item.ingredient) && (
-                      <Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" />
-                    )}
-                    {item.available && (
-                      <Check className="h-4 w-4 text-sage-600 mt-0.5 shrink-0" />
-                    )}
-                    <span className={`text-sm ${item.available ? "text-charcoal-700" : "text-charcoal-900"}`}>
-                      {item.ingredient}
-                    </span>
-                    {item.available && (
-                      <span className="text-xs text-sage-600 ml-auto">{t("inPantry")}</span>
-                    )}
-                  </li>
-                ))}
+                {ingredientStatus.map((item, i) => {
+                  const { quantity, name } = parseIngredient(item.ingredient);
+                  return (
+                    <li
+                      key={i}
+                      className={`flex items-center gap-3 p-2 rounded-lg transition ${
+                        shoppingList.includes(item.ingredient)
+                          ? "bg-sage-100 border border-sage-200"
+                          : item.available
+                          ? "bg-cream-50"
+                          : "bg-charcoal-900/5"
+                      }`}
+                    >
+                      {!item.available && !shoppingList.includes(item.ingredient) && (
+                        <button type="button" onClick={() => toggleShoppingItem(item.ingredient)} className="shrink-0">
+                          <Plus className="h-4 w-4 text-charcoal-700/50" />
+                        </button>
+                      )}
+                      {!item.available && shoppingList.includes(item.ingredient) && (
+                        <Check className="h-4 w-4 text-sage-600 shrink-0" />
+                      )}
+                      {item.available && (
+                        <Check className="h-4 w-4 text-sage-600 shrink-0" />
+                      )}
+                      <input
+                        type="text"
+                        value={quantity}
+                        onChange={(e) => {
+                          const newName = parseIngredient(item.ingredient).name;
+                          updateIngredient(i, e.target.value ? `${e.target.value} ${newName}` : newName);
+                        }}
+                        placeholder="—"
+                        aria-label={t("editQuantity")}
+                        className="w-20 rounded-md border border-cream-300 bg-cream-50/50 px-2 py-0.5 text-xs text-charcoal-900 focus:outline-none focus:border-sage-400 focus:bg-cream-50 transition"
+                      />
+                      <span className={`text-sm flex-1 ${item.available ? "text-charcoal-700" : "text-charcoal-900"}`}>
+                        {name}
+                      </span>
+                      {item.available && (
+                        <span className="text-xs text-sage-600">{t("inPantry")}</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="text-sm text-charcoal-700/70 italic">{t("noIngredients")}</p>
@@ -276,6 +342,67 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
           {safeRecipe.nutrition && (
             <div className="mb-6">
               <NutritionChart nutrition={safeRecipe.nutrition} servings={safeRecipe.servings} />
+            </div>
+          )}
+
+          {/* Micro-adjustments */}
+          {profile && flex && (
+            <div className="mb-6 pt-5 border-t border-cream-200">
+              <h3 className="font-serif text-lg mb-1">{t("microAdjustments")}</h3>
+              <p className="muted text-sm mb-4">{t("microAdjustmentsSub")}</p>
+              <div className="flex flex-wrap gap-2">
+                {ADJUSTMENTS.map((a) => (
+                  <button
+                    key={a.label}
+                    type="button"
+                    onClick={() => handleAdjust(a.label, a.instruction)}
+                    disabled={adjusting !== null}
+                    className="chip chip-off"
+                  >
+                    {adjusting === a.label ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : a.icon}
+                    {a.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setCustomOpen((o) => !o)}
+                  disabled={adjusting !== null}
+                  className={`chip ${customOpen ? "chip-on" : "chip-off"}`}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  {t("addYourOwn")}
+                </button>
+              </div>
+              {customOpen && (
+                <div className="mt-3 flex gap-2 animate-fade-in">
+                  <input
+                    value={customText}
+                    onChange={(e) => setCustomText(e.target.value)}
+                    placeholder={t("addYourOwnPlaceholder")}
+                    className="input"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && customText.trim() && !adjusting) {
+                        handleAdjust(t("addYourOwn"), customText.trim());
+                        setCustomText("");
+                        setCustomOpen(false);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={!customText.trim() || adjusting !== null}
+                    onClick={() => {
+                      handleAdjust(t("addYourOwn"), customText.trim());
+                      setCustomText("");
+                      setCustomOpen(false);
+                    }}
+                    className="btn-primary shrink-0"
+                  >
+                    {adjusting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                    {t("apply")}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -329,10 +456,10 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
                 type="button"
                 onClick={onRegenerate}
                 disabled={regenerating}
-                className="btn-ghost"
+                className="btn-clay"
               >
                 {regenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                {t("regenerate")}
+                {regenerating ? t("regeneratingMeal") : t("regenerateThisMeal")}
               </button>
             )}
 
