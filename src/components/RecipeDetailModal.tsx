@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { PantryItem, Profile, Recipe } from "../lib/supabase";
 import { saveRecipe, adjustRecipe } from "../lib/api";
 import { useI18n } from "../lib/i18n";
-import { RecipeImage } from "./RecipeImage";
+import { CompactRecipeImage } from "./RecipeImage";
 import { NutritionChart } from "./NutritionChart";
 import {
   Bookmark, Check, Clock, Flame, Leaf, Loader2, X, Utensils, Users, RefreshCw,
@@ -161,21 +161,23 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
         className="bg-cream-50 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col animate-pop"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+        {/* Header — compact image banner */}
         <div className="relative shrink-0">
-          <div className="p-4 sm:p-6 pb-4">
-            <RecipeImage title={safeRecipe.title} description={safeRecipe.description} />
+          <div className="px-4 sm:px-6 pt-4 pb-3">
+            <div className="relative w-full h-32 sm:h-40 rounded-xl overflow-hidden bg-cream-100 border border-cream-200">
+              <CompactRecipeImage title={safeRecipe.title} />
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-3 right-3 h-9 w-9 inline-flex items-center justify-center rounded-full bg-charcoal-900/40 text-cream-50 hover:bg-charcoal-900/60 transition"
+            className="absolute top-6 right-6 h-8 w-8 inline-flex items-center justify-center rounded-full bg-charcoal-900/40 text-cream-50 hover:bg-charcoal-900/60 transition"
             aria-label={t("close")}
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
           {mealSlot && (
-            <div className="absolute top-3 left-3 px-3 py-1.5 rounded-full bg-sage-600 text-cream-50 text-xs font-semibold uppercase tracking-wide">
+            <div className="absolute top-6 left-6 px-2.5 py-1 rounded-full bg-sage-600 text-cream-50 text-xs font-semibold uppercase tracking-wide">
               {mealSlot}
             </div>
           )}
