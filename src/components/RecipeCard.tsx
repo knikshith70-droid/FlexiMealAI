@@ -71,7 +71,7 @@ export function RecipeCard({ recipe, pantryFlags, useSoonNames, adjusting, onAdj
     <div className="card p-0 overflow-hidden animate-pop">
       {/* Food photo */}
       <div className="p-4 sm:p-5 pb-0">
-        <RecipeImage title={recipe.title} description={recipe.description} />
+        <RecipeImage title={recipe.title} description={recipe.description} cuisine={profile.cuisines[0]} mealType={pantry.length > 0 ? undefined : undefined} ingredients={recipe.ingredients} />
       </div>
 
       <div className="p-6 sm:p-8 pt-5">

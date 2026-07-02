@@ -165,7 +165,7 @@ export function RecipeDetailModal({ recipe, pantry, onClose, onRegenerate, regen
         <div className="relative shrink-0">
           <div className="px-4 sm:px-6 pt-4 pb-3">
             <div className="relative w-full h-32 sm:h-40 rounded-xl overflow-hidden bg-cream-100 border border-cream-200">
-              <CompactRecipeImage title={safeRecipe.title} />
+              <CompactRecipeImage title={safeRecipe.title} cuisine={profile?.cuisines[0]} mealType={mealSlot} ingredients={safeRecipe.ingredients} />
             </div>
           </div>
           <button

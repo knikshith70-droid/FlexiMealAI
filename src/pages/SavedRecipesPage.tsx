@@ -94,7 +94,7 @@ export function SavedRecipesPage() {
               {open && (
                 <div className="px-5 pb-5 border-t border-cream-200 pt-4 animate-fade-up">
                   <div className="mb-4">
-                    <RecipeImage title={recipe.title} description={recipe.description} />
+                    <RecipeImage title={recipe.title} description={recipe.description} ingredients={recipe.ingredients} />
                   </div>
                   <p className="text-sm text-charcoal-700 mb-4 leading-relaxed">{recipe.description}</p>
                   {recipe.tags?.length > 0 && (
