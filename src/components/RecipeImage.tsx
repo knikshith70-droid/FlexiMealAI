@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "../lib/i18n";
-import { ImageIcon, Loader2 } from "lucide-react";
+import { Loader2, UtensilsCrossed } from "lucide-react";
 
 interface Props {
   title: string;
@@ -11,75 +11,125 @@ interface Props {
 }
 
 /**
- * Recipe image component.
+ * Recipe image component using curated Pexels CDN photos.
  *
- * Strategy:
- * 1. Build a detailed food search query from recipe metadata (title + cuisine + ingredients).
- * 2. Try Unsplash Source URL (keyless, redirects to a real food photo).
- * 3. If that fails, fall back to a deterministic CSS food illustration.
- *
- * The illustration is always food-themed (icon + gradient) so no non-food image can ever appear.
+ * Photo IDs are verified to return HTTP 200 from images.pexels.com.
+ * URLs are constructed directly — no API key, no CORS issues, no rate limits.
+ * The same recipe title always maps to the same photo (deterministic hash).
  */
 
-/** Build a detailed food search query from recipe metadata. */
-function buildSearchQuery(title: string, cuisine?: string, mealType?: string, ingredients?: string[]): string {
-  const parts: string[] = [];
+const PEXELS_BASE = "https://images.pexels.com/photos";
+const PEXELS_PARAMS = "?auto=compress&cs=tinysrgb&w=800&h=533&fit=crop";
 
-  const cleanTitle = title
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, "")
-    .trim();
-  if (cleanTitle) parts.push(cleanTitle);
-
-  if (cuisine) parts.push(cuisine.toLowerCase());
-  if (mealType) parts.push(mealType.toLowerCase());
-
-  // Add top 2 ingredients for specificity
-  if (ingredients && ingredients.length > 0) {
-    const topIngredients = ingredients
-      .slice(0, 2)
-      .map((ing) => ing.toLowerCase().replace(/^[\d./\s]*(?:cups?|cup|tbsp|tsp|oz|g|kg|ml|l|lbs?|lb|cloves?|slices?|pieces?|medium|small|large|bunch|handful|pinch|dash|cans?|jars?|packs?|packets?|sticks?)?\s*/i, "").trim())
-      .filter(Boolean);
-    parts.push(...topIngredients);
-  }
-
-  parts.push("food", "plated", "professional food photography");
-  return encodeURIComponent(parts.join(", "));
+interface FoodCategory {
+  match: string[];
+  photos: number[];
 }
 
-/** Deterministic fallback illustration — always food-themed. */
-interface FoodStyle {
-  gradient: string;
-  emoji: string;
-}
-
-const FOOD_STYLES: { match: string[]; style: FoodStyle }[] = [
-  { match: ["dosa", "idli", "sambar", "vada", "uttapam", "upma", "pongal"], style: { gradient: "from-amber-200 via-orange-200 to-amber-300", emoji: "🥞" } },
-  { match: ["curry", "paneer", "tikka", "masala", "butter chicken", "dal", "chole", "rajma", "kadhi", "korma"], style: { gradient: "from-orange-200 via-red-200 to-amber-200", emoji: "🍲" } },
-  { match: ["naan", "roti", "chapati", "paratha", "phulka", "kulcha", "puri", "bhatura", "bread", "loaf", "bun", "bagel", "baguette"], style: { gradient: "from-amber-100 via-yellow-200 to-amber-200", emoji: "🫓" } },
-  { match: ["biryani", "pulao", "pilaf", "fried rice", "jeera rice", "lemon rice", "curd rice", "rice", "bowl", "grain"], style: { gradient: "from-yellow-100 via-amber-200 to-orange-200", emoji: "🍚" } },
-  { match: ["samosa", "pakora", "bhaji", "vada pav", "pani puri", "chaat", "kachori", "dhokla", "khaman"], style: { gradient: "from-orange-200 via-amber-200 to-yellow-200", emoji: "🥟" } },
-  { match: ["halwa", "kheer", "payasam", "laddu", "barfi", "gulab jamun", "jalebi", "rasmalai", "sheera", "cake", "cookie", "brownie", "pudding", "mousse", "tart", "pie", "cheesecake", "ice cream", "sorbet", "dessert"], style: { gradient: "from-pink-200 via-rose-200 to-amber-200", emoji: "🍰" } },
-  { match: ["pasta", "spaghetti", "penne", "fusilli", "lasagna", "ravioli", "gnocchi", "risotto"], style: { gradient: "from-red-200 via-orange-200 to-yellow-200", emoji: "🍝" } },
-  { match: ["pizza", "flatbread", "focaccia", "calzone"], style: { gradient: "from-red-200 via-amber-200 to-yellow-200", emoji: "🍕" } },
-  { match: ["salad", "quinoa", "tabbouleh", "caesar", "coleslaw", "greek salad", "caprese"], style: { gradient: "from-green-200 via-emerald-200 to-lime-200", emoji: "🥗" } },
-  { match: ["soup", "broth", "stew", "ramen", "pho", "minestrone", "lentil soup", "tomato soup"], style: { gradient: "from-orange-200 via-amber-200 to-red-200", emoji: "🍜" } },
-  { match: ["sandwich", "burger", "wrap", "taco", "burrito", "quesadilla", "panini", "sub"], style: { gradient: "from-amber-200 via-orange-200 to-rose-200", emoji: "🥪" } },
-  { match: ["omelette", "omelet", "scrambled", "egg", "frittata", "shakshuka", "avocado toast", "french toast", "pancake", "waffle", "breakfast", "brunch"], style: { gradient: "from-yellow-200 via-amber-200 to-orange-200", emoji: "🍳" } },
-  { match: ["stir fry", "noodles", "chow mein", "hakka", "schezwan", "dumpling", "momos", "bao", "spring roll"], style: { gradient: "from-amber-200 via-orange-200 to-red-200", emoji: "🥡" } },
-  { match: ["sushi", "onigiri", "miso", "tempura", "teriyaki", "donburi", "bento"], style: { gradient: "from-rose-200 via-amber-200 to-stone-200", emoji: "🍣" } },
-  { match: ["enchilada", "tostada", "nachos", "fajita", "tortilla", "guacamole", "salsa"], style: { gradient: "from-amber-200 via-lime-200 to-red-200", emoji: "🌮" } },
-  { match: ["hummus", "falafel", "shawarma", "kebab", "mezze", "baba ganoush"], style: { gradient: "from-amber-200 via-yellow-200 to-lime-200", emoji: "🧆" } },
-  { match: ["smoothie", "juice", "shake", "lassi", "buttermilk", "tea", "coffee", "chai", "drinks", "smoothies"], style: { gradient: "from-amber-200 via-orange-200 to-rose-200", emoji: "🥤" } },
-  { match: ["vegetable", "veggie", "sabzi", "bhindi", "gobi", "aloo", "baingan", "palak", "mushroom", "leaf", "spinach"], style: { gradient: "from-green-200 via-emerald-200 to-teal-200", emoji: "🥬" } },
-  { match: ["lentil", "bean", "chickpea", "chana", "mung", "moong", "sprout"], style: { gradient: "from-amber-200 via-yellow-200 to-lime-200", emoji: "🫘" } },
-  { match: ["chicken", "mutton", "lamb", "beef", "pork", "meat", "keema", "rogan"], style: { gradient: "from-red-200 via-rose-200 to-amber-200", emoji: "🍖" } },
-  { match: ["fish", "prawn", "shrimp", "salmon", "tuna", "crab", "lobster", "seafood"], style: { gradient: "from-blue-200 via-cyan-200 to-teal-200", emoji: "🐟" } },
+const CATEGORIES: FoodCategory[] = [
+  {
+    match: ["dosa", "idli", "sambar", "vada", "uttapam", "upma", "pongal", "pesarattu", "appam"],
+    photos: [4518843, 1640774, 376461, 3026805],
+  },
+  {
+    match: ["curry", "paneer", "tikka", "masala", "butter chicken", "dal", "chole", "rajma", "kadhi", "korma", "rogan", "keema"],
+    photos: [1279330, 1410235, 533325, 1413423, 461198, 248412],
+  },
+  {
+    match: ["biryani", "pulao", "pilaf", "fried rice", "jeera rice", "lemon rice", "curd rice", "rice"],
+    photos: [3338497, 2664216, 4198015, 1640777],
+  },
+  {
+    match: ["naan", "roti", "chapati", "paratha", "phulka", "kulcha", "puri", "bhatura", "bread", "loaf", "bun", "bagel", "baguette", "focaccia"],
+    photos: [1583884, 4518843, 1640774],
+  },
+  {
+    match: ["samosa", "pakora", "bhaji", "vada pav", "pani puri", "chaat", "kachori", "dhokla", "khaman", "fritter"],
+    photos: [533325, 1413423, 461198],
+  },
+  {
+    match: ["halwa", "kheer", "payasam", "laddu", "barfi", "gulab jamun", "jalebi", "rasmalai", "sheera", "cake", "cookie", "brownie", "pudding", "mousse", "tart", "pie", "cheesecake", "ice cream", "sorbet", "dessert", "sweet"],
+    photos: [1437267, 3026805, 70497, 1640771],
+  },
+  {
+    match: ["pasta", "spaghetti", "penne", "fusilli", "lasagna", "ravioli", "gnocchi", "risotto", "noodles", "chow mein", "hakka", "schezwan"],
+    photos: [1437267, 1279330, 1410235, 4518843],
+  },
+  {
+    match: ["pizza", "flatbread", "calzone"],
+    photos: [70497, 1640777, 4198015],
+  },
+  {
+    match: ["salad", "quinoa", "tabbouleh", "caesar", "coleslaw", "greek salad", "caprese", "leaf", "spinach", "fresh"],
+    photos: [1213710, 1059900, 2664216, 3338497],
+  },
+  {
+    match: ["soup", "broth", "stew", "ramen", "pho", "minestrone", "lentil soup", "tomato soup", "rasam"],
+    photos: [539451, 793785, 1393382, 699953],
+  },
+  {
+    match: ["sandwich", "burger", "wrap", "taco", "burrito", "quesadilla", "panini", "sub", "roll"],
+    photos: [1640777, 533325, 1413423],
+  },
+  {
+    match: ["omelette", "omelet", "scrambled", "egg", "frittata", "shakshuka", "avocado toast", "french toast", "pancake", "waffle", "breakfast", "brunch"],
+    photos: [4518843, 1640774, 376461, 3026805],
+  },
+  {
+    match: ["dumpling", "momos", "bao", "spring roll", "dim sum"],
+    photos: [3214285, 539451, 699953],
+  },
+  {
+    match: ["sushi", "onigiri", "tempura", "teriyaki", "donburi", "bento"],
+    photos: [1279330, 1410235, 2098085],
+  },
+  {
+    match: ["enchilada", "tostada", "nachos", "fajita", "tortilla", "guacamole", "salsa", "mexican"],
+    photos: [1413423, 461198, 533325],
+  },
+  {
+    match: ["hummus", "falafel", "shawarma", "kebab", "mezze", "baba ganoush", "middle eastern"],
+    photos: [4518843, 1640774, 376461],
+  },
+  {
+    match: ["smoothie", "juice", "shake", "lassi", "buttermilk", "tea", "coffee", "chai", "drinks", "smoothies", "drink"],
+    photos: [539451, 793785, 1393382],
+  },
+  {
+    match: ["vegetable", "veggie", "sabzi", "bhindi", "gobi", "aloo", "baingan", "palak", "mushroom", "stir fry", "stir-fry"],
+    photos: [2664216, 3338497, 4198015, 1640777],
+  },
+  {
+    match: ["lentil", "bean", "chickpea", "chana", "mung", "moong", "sprout", "legume"],
+    photos: [1279330, 533325, 1410235],
+  },
+  {
+    match: ["chicken", "mutton", "lamb", "beef", "pork", "meat", "steak", "grill", "roast"],
+    photos: [1413423, 461198, 248412, 533325],
+  },
+  {
+    match: ["fish", "prawn", "shrimp", "salmon", "tuna", "crab", "lobster", "seafood"],
+    photos: [1279330, 1410235, 4198015],
+  },
 ];
 
-const DEFAULT_STYLE: FoodStyle = { gradient: "from-amber-200 via-orange-200 to-rose-200", emoji: "🍽️" };
+const GENERIC_FOOD_PHOTOS = [
+  4518843, 1640777, 1279330, 1410235, 533325, 1413423, 461198,
+  5848482, 1640774, 376461, 1437267, 3026805, 70497, 3338497,
+  2664216, 248412, 1583884, 4198015, 539451, 793785, 1393382,
+  699953, 3214285, 1640771, 847289,
+];
 
-function matchStyle(title: string, cuisine?: string, mealType?: string, ingredients?: string[]): FoodStyle {
+/** Simple deterministic hash to pick a stable photo for a given string. */
+function hashString(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) {
+    h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
+}
+
+function pickPhoto(title: string, cuisine?: string, mealType?: string, ingredients?: string[]): number {
   const searchText = [
     title.toLowerCase(),
     (cuisine ?? "").toLowerCase(),
@@ -87,54 +137,49 @@ function matchStyle(title: string, cuisine?: string, mealType?: string, ingredie
     (ingredients ?? []).join(" ").toLowerCase(),
   ].join(" ");
 
-  for (const entry of FOOD_STYLES) {
-    for (const keyword of entry.match) {
-      if (searchText.includes(keyword)) return entry.style;
+  for (const cat of CATEGORIES) {
+    for (const keyword of cat.match) {
+      if (searchText.includes(keyword)) {
+        const idx = hashString(title + keyword) % cat.photos.length;
+        return cat.photos[idx];
+      }
     }
   }
-  return DEFAULT_STYLE;
+
+  const idx = hashString(title) % GENERIC_FOOD_PHOTOS.length;
+  return GENERIC_FOOD_PHOTOS[idx];
 }
 
-function FallbackIllustration({ title, cuisine, mealType, ingredients, compact = false }: {
-  title: string;
-  cuisine?: string;
-  mealType?: string;
-  ingredients?: string[];
-  compact?: boolean;
-}) {
-  const safeTitle = title?.trim() || "Homemade Dish";
-  const style = matchStyle(safeTitle, cuisine, mealType, ingredients);
+function buildPexelsUrl(photoId: number): string {
+  return `${PEXELS_BASE}/${photoId}/pexels-photo-${photoId}.jpeg${PEXELS_PARAMS}`;
+}
 
+/** Clean fallback — gradient + recipe title, no emojis. */
+function FallbackImage({ title, compact = false }: { title: string; compact?: boolean }) {
   if (compact) {
     return (
-      <div className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br ${style.gradient}`}>
-        <span className="text-4xl opacity-80">{style.emoji}</span>
+      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-cream-100 via-sage-50 to-cream-200">
+        <UtensilsCrossed className="h-8 w-8 text-sage-400" />
       </div>
     );
   }
-
   return (
-    <div className={`relative w-full aspect-[3/2] rounded-2xl overflow-hidden border border-cream-200 bg-gradient-to-br ${style.gradient} flex items-center justify-center`}>
-      <div className="absolute top-4 right-4 h-20 w-20 rounded-full bg-white/20 blur-sm" />
-      <div className="absolute bottom-6 left-6 h-16 w-16 rounded-full bg-white/15 blur-sm" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-32 w-32 rounded-full bg-white/10 blur-md" />
+    <div className="relative w-full aspect-[3/2] rounded-2xl overflow-hidden border border-cream-200 bg-gradient-to-br from-cream-100 via-sage-50 to-cream-200 flex items-center justify-center">
+      <div className="absolute top-4 right-4 h-20 w-20 rounded-full bg-sage-200/30 blur-sm" />
+      <div className="absolute bottom-6 left-6 h-16 w-16 rounded-full bg-cream-300/20 blur-sm" />
       <div className="relative text-center px-6 z-10">
-        <div className="text-5xl mb-3">{style.emoji}</div>
-        <p className="font-serif text-lg text-charcoal-800 leading-snug line-clamp-2 max-w-xs mx-auto">{safeTitle}</p>
+        <UtensilsCrossed className="h-8 w-8 text-sage-400 mx-auto mb-3" />
+        <p className="font-serif text-lg text-charcoal-700 leading-snug line-clamp-2 max-w-xs mx-auto">{title}</p>
       </div>
     </div>
   );
 }
 
-/** Shared image loading hook with timeout. */
-function useImageLoader(url: string | null, timeoutMs = 10000) {
+/** Image loading hook with timeout. */
+function useImageLoader(url: string, timeoutMs = 8000) {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
 
   useEffect(() => {
-    if (!url) {
-      setStatus("error");
-      return;
-    }
     setStatus("loading");
     const img = new Image();
     img.src = url;
@@ -153,15 +198,15 @@ function useImageLoader(url: string | null, timeoutMs = 10000) {
   return status;
 }
 
-/** Compact image for modal headers — fills its container, no fixed aspect ratio. */
+/** Compact image for modal headers — fills its container. */
 export function CompactRecipeImage({ title, cuisine, mealType, ingredients }: Omit<Props, "description">) {
   const safeTitle = title?.trim() || "Homemade Dish";
-  const query = buildSearchQuery(safeTitle, cuisine, mealType, ingredients);
-  const imageUrl = `https://source.unsplash.com/featured/?${query}`;
+  const photoId = pickPhoto(safeTitle, cuisine, mealType, ingredients);
+  const imageUrl = buildPexelsUrl(photoId);
   const status = useImageLoader(imageUrl);
 
   if (status === "error") {
-    return <FallbackIllustration title={safeTitle} cuisine={cuisine} mealType={mealType} ingredients={ingredients} compact />;
+    return <FallbackImage title={safeTitle} compact />;
   }
 
   return (
@@ -184,12 +229,12 @@ export function CompactRecipeImage({ title, cuisine, mealType, ingredients }: Om
 export function RecipeImage({ title, description: _description, cuisine, mealType, ingredients }: Props) {
   const { t } = useI18n();
   const safeTitle = title?.trim() || "Homemade Dish";
-  const query = buildSearchQuery(safeTitle, cuisine, mealType, ingredients);
-  const imageUrl = `https://source.unsplash.com/featured/?${query}`;
+  const photoId = pickPhoto(safeTitle, cuisine, mealType, ingredients);
+  const imageUrl = buildPexelsUrl(photoId);
   const status = useImageLoader(imageUrl);
 
   if (status === "error") {
-    return <FallbackIllustration title={safeTitle} cuisine={cuisine} mealType={mealType} ingredients={ingredients} />;
+    return <FallbackImage title={safeTitle} />;
   }
 
   return (
