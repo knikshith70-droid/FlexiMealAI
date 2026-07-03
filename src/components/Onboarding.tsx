@@ -33,6 +33,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     meal_occasion: [],
     flavor_profile: [],
     onboarded: false,
+    language: lang,
   };
 
   const [draft, setDraft] = useState<Profile>(base);
@@ -46,7 +47,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     try {
       if (!user) throw new Error("Not signed in.");
       const row = await ensureProfileRow(user.id);
-      await upsertProfile({ ...draft, id: row.id, onboarded: true });
+      await upsertProfile({ ...draft, id: row.id, onboarded: true, language: lang });
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to save profile.");

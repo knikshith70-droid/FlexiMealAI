@@ -3,6 +3,7 @@ import { useI18n } from "../lib/i18n";
 import { addPantryItem, deletePantryItem, fetchPantry, generateMealPlan, saveMealPlan } from "../lib/api";
 import type { MealPlanDay, MealPlanSettings, PantryItem, Profile, Recipe } from "../lib/supabase";
 import { RecipeDetailModal } from "../components/RecipeDetailModal";
+import { ChipSelector } from "../components/ChipSelector";
 import {
   AlertCircle, CalendarRange, Check, Clock, Loader2, Sparkles, Download, RefreshCw, Utensils, Wallet, Timer, Leaf,
   Plus, Refrigerator, Trash2, ChevronDown, ChevronUp,

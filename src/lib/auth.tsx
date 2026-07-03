@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { fetchProfile, upsertProfile } from "./api";
+import { useI18n, type Lang } from "./i18n";
 import type { Profile } from "./supabase";
 
 interface AuthState {
@@ -16,6 +17,7 @@ interface AuthState {
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { setLang } = useI18n();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const p = await fetchProfile(u.id);
       setProfile(p);
+      if (p?.language) setLang(p.language as Lang);
     } catch (e) {
       // eslint-disable-next-line no-console
       console.error("Failed to load profile", e);
@@ -88,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       children: 0,
       goals: [],
       onboarded: false,
+      language: 'en',
     });
     setProfile(created);
     return created;

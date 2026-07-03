@@ -7,6 +7,7 @@ import {
 import type { FlexSession, NutritionHistoryEntry, PantryItem, Profile, Recipe } from "../lib/supabase";
 import { RecipeCard } from "../components/RecipeCard";
 import { ReceiptOCR } from "../components/ReceiptOCR";
+import { ChipSelector } from "../components/ChipSelector";
 import {
   AlertCircle, Clock, CookingPot, Flame, Loader2, Plus, Refrigerator, Sparkles, Trash2,
   Utensils, Zap, History, Leaf,
@@ -15,12 +16,11 @@ import type { PantryFlag } from "../lib/supabase";
 
 type StockLevel = "empty" | "average" | "full";
 type CookCapacity = "quick" | "standard" | "proper";
-type MealType = "breakfast" | "lunch" | "dinner" | "snack" | "meal_prep";
 
 interface FlexState {
   stock_level: StockLevel;
   cook_capacity: CookCapacity;
-  meal_type: MealType;
+  meal_type: string;
   comfort_score: number;
 }
 
@@ -66,7 +66,7 @@ export function GeneratePage({ profile }: Props) {
           setFlex({
             stock_level: last.stock_level as StockLevel,
             cook_capacity: last.cook_capacity as CookCapacity,
-            meal_type: last.meal_type as MealType,
+            meal_type: last.meal_type as string,
             comfort_score: last.comfort_score,
           });
         }
@@ -113,7 +113,7 @@ export function GeneratePage({ profile }: Props) {
     const restored: FlexState = {
       stock_level: lastSession.stock_level as StockLevel,
       cook_capacity: lastSession.cook_capacity as CookCapacity,
-      meal_type: lastSession.meal_type as MealType,
+      meal_type: lastSession.meal_type as string,
       comfort_score: lastSession.comfort_score,
     };
     setFlex(restored);
@@ -310,16 +310,14 @@ export function GeneratePage({ profile }: Props) {
               />
             </Field>
             <Field label={t("mealType")}>
-              <Segmented
-                options={[
-                  { value: "breakfast", label: t("breakfast"), icon: <Utensils className="h-4 w-4" /> },
-                  { value: "lunch", label: t("lunch"), icon: <Utensils className="h-4 w-4" /> },
-                  { value: "dinner", label: t("dinner"), icon: <Utensils className="h-4 w-4" /> },
-                  { value: "snack", label: t("snack"), icon: <Utensils className="h-4 w-4" /> },
-                  { value: "meal_prep", label: t("mealPrep"), icon: <Utensils className="h-4 w-4" /> },
-                ]}
-                value={flex.meal_type}
-                onChange={(v) => setFlex({ ...flex, meal_type: v as MealType })}
+              <ChipSelector
+                category="meal_type"
+                selected={[flex.meal_type]}
+                onChange={(next) => {
+                  if (next.length > 0) setFlex({ ...flex, meal_type: next[next.length - 1] });
+                }}
+                color="sage"
+                placeholder={t("addYourOwn")}
               />
             </Field>
             <Field label={`${t("comfortAdventurous")} · ${flex.comfort_score}`}>

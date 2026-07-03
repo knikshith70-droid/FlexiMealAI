@@ -27,8 +27,11 @@ const TIER_COUNTS: Record<string, number> = { standard: 2, plus: 3, pro: 5 };
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
-  te: "Telugu",
-  hi: "Hindi",
+  te: "Telugu (తెలుగు)",
+  hi: "Hindi (हिन्दी)",
+  es: "Spanish (Español)",
+  fr: "French (Français)",
+  ar: "Arabic (العربية)",
 };
 
 interface PantryItem { name: string; logged_at: string; }
@@ -193,7 +196,7 @@ DISH DIVERSITY (CRITICAL):
 - NO two recipes should share the same primary cooking technique or flavor profile.
 - Each recipe title must be unique and descriptive.
 
-LANGUAGE: Write ALL text (title, description, ingredients, steps, tags) in ${langName}. Use natural, fluent ${langName} appropriate for a home cook.`;
+LANGUAGE (CRITICAL — MUST FOLLOW): Generate this entire recipe in ${langName}. ALL text — including recipe title, description, every ingredient name (with quantity), every step instruction, and all tags — MUST be written in ${langName} ONLY. Do NOT mix languages. Do NOT use English unless ${langName} IS English. Use natural, fluent ${langName} appropriate for a home cook.`;
 
   let user = `Generate ${count} ${flex.meal_type} recipe${count > 1 ? "s" : ""}. CRITICAL: Each recipe must be FUNDAMENTALLY DIFFERENT from the others - different cooking technique (roast, stir-fry, simmer, grill, assemble raw), different flavor direction (savory/umami, tangy/citrus, spicy, fresh/herby, rich/creamy), and different primary pantry ingredient focus.
 

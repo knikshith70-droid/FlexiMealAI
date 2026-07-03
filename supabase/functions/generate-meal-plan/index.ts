@@ -11,8 +11,11 @@ const GROQ_MODEL = "llama-3.3-70b-versatile";
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
-  te: "Telugu",
-  hi: "Hindi",
+  te: "Telugu (తెలుగు)",
+  hi: "Hindi (हिन्दी)",
+  es: "Spanish (Español)",
+  fr: "French (Français)",
+  ar: "Arabic (العربية)",
 };
 
 const DURATION_DAYS: Record<string, number> = {
@@ -127,7 +130,7 @@ DISH DIVERSITY (CRITICAL):
 - Dinners: one-pot meals, stir-fries, roasted dishes, pasta, curries, stews, sheet-pan meals.
 - Snacks: energy bites, roasted nuts, fruit combinations, dip and chips, mini wraps, savory bites.
 
-LANGUAGE: Write ALL text (title, description, ingredients, steps, tags) in ${langName}. Use natural, fluent ${langName} appropriate for a home cook.`;
+LANGUAGE (CRITICAL — MUST FOLLOW): Generate this entire meal plan in ${langName}. ALL text — including every recipe title, description, every ingredient name (with quantity), every step instruction, and all tags — MUST be written in ${langName} ONLY. Do NOT mix languages. Do NOT use English unless ${langName} IS English. Use natural, fluent ${langName} appropriate for a home cook.`;
 
   let user = `Generate a ${days}-day meal plan. Each day needs breakfast, lunch, dinner, and snacks. CRITICAL DIVERSITY: Every single meal must be FUNDAMENTALLY DIFFERENT - different cooking technique, different flavor profile, different global inspiration. No two meals should feel similar.
 

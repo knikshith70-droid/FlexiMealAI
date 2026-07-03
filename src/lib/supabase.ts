@@ -16,7 +16,7 @@ export const supabase = createClient(url ?? "", anonKey ?? "", {
   },
 });
 
-export type OptionCategory = "allergy" | "lifestyle" | "cuisine" | "goal" | "cuisine_theme" | "comfort_style" | "adventure_level" | "cooking_skill" | "meal_occasion" | "flavor_profile";
+export type OptionCategory = "allergy" | "lifestyle" | "cuisine" | "goal" | "cuisine_theme" | "comfort_style" | "adventure_level" | "cooking_skill" | "meal_occasion" | "flavor_profile" | "meal_type";
 
 export interface CustomOption {
   id: string;
@@ -41,6 +41,7 @@ export interface Profile {
   meal_occasion: string[];
   flavor_profile: string[];
   onboarded: boolean;
+  language: string;
   created_at?: string;
   updated_at?: string;
 }
